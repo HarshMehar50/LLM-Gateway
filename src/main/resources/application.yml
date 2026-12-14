@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: llm-gateway
+  config:
+    # Local settings and provider keys; real environment variables take precedence.
+    import: optional:file:.env[.properties]
+  threads:
+    virtual:
+      enabled: true # requests spend most of their time blocked on provider calls
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5433}/${POSTGRES_DB:llm_gateway}
+    username: ${POSTGRES_USER:gateway}
+    password: ${POSTGRES_PASSWORD:gateway}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6380}
+      timeout: 2s
+
+server:
+  port: ${GATEWAY_PORT:8088}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics
+  endpoint:
+    health:
+      show-components: always
