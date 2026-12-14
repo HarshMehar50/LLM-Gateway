@@ -16,6 +16,22 @@ docker compose up -d --wait        # Redis on 6380, Postgres on 5433
 
 Check it with `curl.exe http://localhost:8088/actuator/health`.
 
+## Use it
+
+```powershell
+$body = @{ model = "mock"; messages = @(@{ role = "user"; content = "What is the capital of France?" }) } | ConvertTo-Json -Depth 5
+Invoke-RestMethod http://localhost:8088/v1/chat -Method Post -ContentType "application/json" -Body $body
+```
+
+| Request field | |
+|---|---|
+| `model` | `fast`, `balanced`, `powerful` (OpenAI) or `mock`. Defined in `application.yml` |
+| `messages` | `role` is `system`, `user` or `assistant`; the last one must be from `user` |
+| `maxTokens` | Optional. Includes hidden reasoning tokens, so a low limit can leave `content` empty |
+
+`finishReason` in the response is `stop`, `length` (cut off by the limit), `refusal` or `other`. Errors are
+`application/problem+json` with an explanation in `detail`.
+
 ## Test
 
 ```powershell
