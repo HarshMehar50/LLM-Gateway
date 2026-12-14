@@ -7,6 +7,9 @@ spring:
   threads:
     virtual:
       enabled: true # requests spend most of their time blocked on provider calls
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true # tell callers about unsupported fields instead of ignoring them
   datasource:
     url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5433}/${POSTGRES_DB:llm_gateway}
     username: ${POSTGRES_USER:gateway}
@@ -28,3 +31,24 @@ management:
   endpoint:
     health:
       show-components: always
+
+gateway:
+  # Names that apps use. Change what is behind a name here, without touching the apps.
+  models:
+    fast:
+      provider: openai
+      provider-model: gpt-6-luna
+    balanced:
+      provider: openai
+      provider-model: gpt-6.2-sol
+    powerful:
+      provider: openai
+      provider-model: gpt-6.3-astra
+    mock:
+      provider: mock
+      provider-model: mock-1
+  openai:
+    base-url: https://api.openai.com/v1
+    api-key: ${OPENAI_API_KEY:}
+    connect-timeout: 5s
+    read-timeout: 120s # reasoning models can take a while
