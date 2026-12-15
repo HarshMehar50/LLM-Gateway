@@ -22,6 +22,7 @@ public class StubOpenAi implements AutoCloseable {
     private volatile int status = 200;
     private volatile String body = SUCCESS;
     private volatile Map<String, String> headers = Map.of();
+    private volatile String failingModel;
     private volatile Duration delay = Duration.ZERO;
     private volatile String lastBody;
     private volatile String lastAuthorization;
@@ -41,6 +42,11 @@ public class StubOpenAi implements AutoCloseable {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
+            if (failingModel != null && lastBody.contains("\"" + failingModel + "\"")) {
+                exchange.sendResponseHeaders(503, -1);
+                exchange.close();
+                return;
+            }
             byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().set("Content-Type", "application/json");
             headers.forEach(exchange.getResponseHeaders()::set);
@@ -59,6 +65,12 @@ public class StubOpenAi implements AutoCloseable {
         this.status = status;
         this.body = body;
         this.headers = headers;
+        this.failingModel = null;
+    }
+
+    /** Answers 503 to calls for this model, until the next call to respond. */
+    public void failModel(String model) {
+        this.failingModel = model;
     }
 
     public void delay(Duration delay) {

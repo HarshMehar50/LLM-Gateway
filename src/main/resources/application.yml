@@ -38,17 +38,31 @@ gateway:
     fast:
       provider: openai
       provider-model: gpt-6-luna
+      fallbacks: [balanced]
     balanced:
       provider: openai
       provider-model: gpt-6.2-sol
+      fallbacks: [fast]
     powerful:
       provider: openai
       provider-model: gpt-6.3-astra
+      fallbacks: [balanced, fast]
     mock:
       provider: mock
       provider-model: mock-1
+    mock-failing: # always fails, to try out fallback
+      provider: mock
+      provider-model: mock-failing
+      fallbacks: [mock]
   openai:
     base-url: https://api.openai.com/v1
     api-key: ${OPENAI_API_KEY:}
     connect-timeout: 5s
-    read-timeout: 120s # reasoning models can take a while
+    read-timeout: 90s # per attempt; reasoning models can take a while
+  resilience:
+    max-attempts: 2 # per model
+    initial-backoff: 500ms
+    max-backoff: 5s
+    deadline: 240s # leaves time for a fallback after two attempts that time out
+    circuit-failure-threshold: 5
+    circuit-open-duration: 30s

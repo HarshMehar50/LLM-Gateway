@@ -4,7 +4,7 @@ import org.example.llmgateway.provider.FinishReason;
 import org.example.llmgateway.provider.Usage;
 
 /**
- * @param model         the gateway model name
+ * @param model         the gateway model that answered; differs from the requested one after a fallback
  * @param provider      the provider that answered
  * @param providerModel the provider's own model ID
  */

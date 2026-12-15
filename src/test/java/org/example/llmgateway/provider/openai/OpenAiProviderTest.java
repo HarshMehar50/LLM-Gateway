@@ -25,7 +25,8 @@ import org.springframework.web.client.RestClient;
 class OpenAiProviderTest {
 
     private static final ProviderRequest REQUEST = new ProviderRequest("gpt-test",
-            List.of(new Message(Role.SYSTEM, "Be brief."), new Message(Role.USER, "Capital of France?")), 50);
+            List.of(new Message(Role.SYSTEM, "Be brief."), new Message(Role.USER, "Capital of France?")), 50,
+            Duration.ofMinutes(1));
 
     private final StubOpenAi openAi = new StubOpenAi();
 
@@ -48,7 +49,7 @@ class OpenAiProviderTest {
 
     @Test
     void leavesOutTokenLimitWhenNotSet() {
-        provider("test-key").chat(new ProviderRequest("gpt-test", REQUEST.messages(), null));
+        provider("test-key").chat(new ProviderRequest("gpt-test", REQUEST.messages(), null, REQUEST.timeout()));
 
         assertThat(openAi.lastBody()).doesNotContain("max_completion_tokens");
     }
@@ -125,6 +126,15 @@ class OpenAiProviderTest {
         openAi.delay(Duration.ofSeconds(3));
 
         assertThat(callAndCatch(provider("test-key")).kind()).isEqualTo(Kind.TIMEOUT);
+    }
+
+    @Test
+    void stopsWhenTheRequestsOwnTimeoutIsShorter() {
+        openAi.delay(Duration.ofMillis(800));
+        ProviderRequest hurried = new ProviderRequest("gpt-test", REQUEST.messages(), null, Duration.ofMillis(200));
+
+        assertThat(catchThrowableOfType(ProviderException.class, () -> provider("test-key").chat(hurried)).kind())
+                .isEqualTo(Kind.TIMEOUT);
     }
 
     @Test

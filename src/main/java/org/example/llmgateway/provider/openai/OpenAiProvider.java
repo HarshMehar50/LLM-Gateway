@@ -28,13 +28,14 @@ public class OpenAiProvider implements ChatProvider {
     private static final Logger log = LoggerFactory.getLogger(OpenAiProvider.class);
 
     private final RestClient client;
+    private final HttpClient httpClient;
+    private final Duration readTimeout;
     private final String apiKey;
 
     public OpenAiProvider(OpenAiProperties properties, RestClient.Builder builder) {
-        var requestFactory = new JdkClientHttpRequestFactory(
-                HttpClient.newBuilder().connectTimeout(properties.connectTimeout()).build());
-        requestFactory.setReadTimeout(properties.readTimeout());
-        this.client = builder.baseUrl(properties.baseUrl()).requestFactory(requestFactory).build();
+        this.client = builder.baseUrl(properties.baseUrl()).build();
+        this.httpClient = HttpClient.newBuilder().connectTimeout(properties.connectTimeout()).build();
+        this.readTimeout = properties.readTimeout();
         this.apiKey = properties.apiKey();
     }
 
@@ -49,7 +50,7 @@ public class OpenAiProvider implements ChatProvider {
             throw new ProviderException(Kind.MISCONFIGURED, "The gateway has no OpenAI API key configured");
         }
         try {
-            return toResponse(client.post()
+            return toResponse(clientWithTimeout(request.timeout()).post()
                     .uri("/chat/completions")
                     .headers(headers -> headers.setBearerAuth(apiKey))
                     .contentType(MediaType.APPLICATION_JSON)
@@ -64,6 +65,13 @@ public class OpenAiProvider implements ChatProvider {
             }
             throw new ProviderException(Kind.UNAVAILABLE, "The call to OpenAI failed", null, e);
         }
+    }
+
+    /** RestClient takes its timeout from the request factory, so each call gets its own over the shared connections. */
+    private RestClient clientWithTimeout(Duration timeout) {
+        var requestFactory = new JdkClientHttpRequestFactory(httpClient);
+        requestFactory.setReadTimeout(timeout.compareTo(readTimeout) < 0 ? timeout : readTimeout);
+        return client.mutate().requestFactory(requestFactory).build();
     }
 
     private static OpenAiApi.Request toApiRequest(ProviderRequest request) {

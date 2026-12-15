@@ -20,7 +20,11 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
-@SpringBootTest
+// Short waits, and circuits that never open so that tests don't affect each other.
+@SpringBootTest(properties = {
+        "gateway.resilience.initial-backoff=1ms",
+        "gateway.resilience.max-backoff=10ms",
+        "gateway.resilience.circuit-failure-threshold=1000"})
 @AutoConfigureMockMvc
 @Import(TestInfrastructure.class)
 class ChatApiTest {
@@ -60,9 +64,27 @@ class ChatApiTest {
                  "content": "Paris", "finishReason": "stop", "usage": {"inputTokens": 12, "outputTokens": 3}}""");
     }
 
+    @Test
+    void fallsBackToTheNextModel() {
+        openAi.failModel("gpt-6.3-astra");
+
+        assertThat(post("""
+                {"model": "powerful", "messages": [{"role": "user", "content": "hi"}]}"""))
+                .hasStatusOk().bodyJson().isLenientlyEqualTo("""
+                        {"model": "balanced", "provider": "openai", "providerModel": "gpt-6.2-sol"}""");
+    }
+
+    @Test
+    void fallbackCanBeTriedWithTheMockAlone() {
+        assertThat(post("""
+                {"model": "mock-failing", "messages": [{"role": "user", "content": "hi"}]}"""))
+                .hasStatusOk().bodyJson().isLenientlyEqualTo("""
+                        {"model": "mock", "content": "Mock reply to: hi"}""");
+    }
+
     @ParameterizedTest
     @CsvSource(delimiter = '|', quoteCharacter = '~', textBlock = """
-            {"model": "nope", "messages": [{"role": "user", "content": "hi"}]}      | Unknown model 'nope'. Available models: balanced, fast, mock, powerful
+            {"model": "nope", "messages": [{"role": "user", "content": "hi"}]}      | Unknown model 'nope'. Available models: balanced, fast, mock, mock-failing, powerful
             {"model": "mock", "messages": []}                                       | messages must not be empty
             {"messages": [{"role": "user", "content": "hi"}]}                       | model must not be blank
             {"model": "mock", "messages": [{"role": "user", "content": " "}]}       | messages[0].content must not be blank
