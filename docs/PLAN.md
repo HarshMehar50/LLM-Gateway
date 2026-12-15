@@ -6,7 +6,7 @@ Each stage ends with something you can run, plus tests. A stage starts only when
 |---|---|---|
 | 0 | Project setup | done |
 | 1 | Unified API and provider adapters | done |
-| 2 | Retries and fallback | |
+| 2 | Retries and fallback | done |
 | 3 | API keys and request log | |
 | 4 | Rate limits | |
 | 5 | Exact cache | |

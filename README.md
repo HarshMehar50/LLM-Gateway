@@ -32,6 +32,17 @@ Invoke-RestMethod http://localhost:8088/v1/chat -Method Post -ContentType "appli
 `finishReason` in the response is `stop`, `length` (cut off by the limit), `refusal` or `other`. Errors are
 `application/problem+json` with an explanation in `detail`.
 
+### When a model fails
+
+Timeouts, rate limits and server errors are retried, then the model's `fallbacks` are tried in order. `model` in the
+response says which one answered. If all of them fail, you get the error of the model you asked for. Other errors, such
+as an invalid request or a wrong key, are returned at once.
+
+A model that fails 5 times in a row is skipped for 30 seconds. This is tracked in memory, per gateway process.
+
+To see it work without a key, send `model = "mock-failing"`: it always fails, and `mock` answers instead. The limits
+are under `gateway.resilience` in `application.yml`.
+
 ## Test
 
 ```powershell
