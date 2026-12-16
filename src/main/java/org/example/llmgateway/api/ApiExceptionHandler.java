@@ -1,8 +1,13 @@
 package org.example.llmgateway.api;
 
 import java.util.stream.Collectors;
+import org.example.llmgateway.auth.NotFoundException;
+import org.example.llmgateway.auth.UnauthorizedException;
 import org.example.llmgateway.provider.ProviderException;
 import org.example.llmgateway.provider.UnknownModelException;
+import org.example.llmgateway.resilience.ChatFailedException;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -27,7 +32,31 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     @ExceptionHandler
-    ResponseEntity<ProblemDetail> handle(ProviderException e) {
+    ResponseEntity<ProblemDetail> handle(UnauthorizedException e) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
+                .body(ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, e.getMessage()));
+    }
+
+    @ExceptionHandler
+    ProblemDetail handle(NotFoundException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    @ExceptionHandler
+    ProblemDetail handle(DuplicateKeyException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "That name is already taken");
+    }
+
+    @ExceptionHandler
+    ProblemDetail handle(DataAccessResourceFailureException e) {
+        logger.error("The database is not reachable", e);
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, "The gateway's database is down");
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> handle(ChatFailedException failed) {
+        ProviderException e = failed.failure();
         HttpStatus status = switch (e.kind()) {
             case INVALID_REQUEST -> HttpStatus.BAD_REQUEST;
             case TIMEOUT -> HttpStatus.GATEWAY_TIMEOUT;

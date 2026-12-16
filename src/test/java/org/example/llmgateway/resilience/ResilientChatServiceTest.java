@@ -114,6 +114,18 @@ class ResilientChatServiceTest {
     }
 
     @Test
+    void countsAttemptsOverAllModels() {
+        provider.alwaysFail("main", Kind.UNAVAILABLE);
+        assertThat(service.chat("main", messages(), null).attempts()).isEqualTo(4);
+
+        provider.alwaysFail("second", Kind.INVALID_REQUEST);
+        provider.alwaysFail("third", Kind.INVALID_REQUEST);
+        // One more on main, which opens its circuit, and one on each fallback.
+        assertThat(catchThrowableOfType(ChatFailedException.class, () -> service.chat("main", messages(), null))
+                .attempts()).isEqualTo(3);
+    }
+
+    @Test
     void staysWithinTheDeadline() {
         provider.alwaysFail("main", Kind.TIMEOUT);
         provider.callDuration = Duration.ofSeconds(60);
@@ -168,7 +180,7 @@ class ResilientChatServiceTest {
                 });
         provider.alwaysFail("main", Kind.UNAVAILABLE);
 
-        assertThatThrownBy(() -> interrupted.chat("main", messages(), null)).isInstanceOf(ProviderException.class);
+        assertThatThrownBy(() -> interrupted.chat("main", messages(), null)).isInstanceOf(ChatFailedException.class);
         assertThat(Thread.interrupted()).isTrue();
         assertThat(provider.calls).hasSize(1);
     }
@@ -178,7 +190,7 @@ class ResilientChatServiceTest {
     }
 
     private ProviderException failure() {
-        return catchThrowableOfType(ProviderException.class, () -> service.chat("main", messages(), null));
+        return catchThrowableOfType(ChatFailedException.class, () -> service.chat("main", messages(), null)).failure();
     }
 
     private static List<Message> messages() {

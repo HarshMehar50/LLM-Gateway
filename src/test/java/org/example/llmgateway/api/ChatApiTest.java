@@ -3,8 +3,11 @@ package org.example.llmgateway.api;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Map;
+import java.util.UUID;
 import org.example.llmgateway.StubOpenAi;
 import org.example.llmgateway.TestInfrastructure;
+import org.example.llmgateway.auth.AccountRepository;
+import org.example.llmgateway.auth.ApiKeyService;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,10 +37,17 @@ class ChatApiTest {
     @Autowired
     private MockMvcTester mvc;
 
+    private String apiKey;
+
     @DynamicPropertySource
     static void useStub(DynamicPropertyRegistry registry) {
         registry.add("gateway.openai.base-url", openAi::baseUrl);
         registry.add("gateway.openai.api-key", () -> "test-key");
+    }
+
+    @BeforeEach
+    void createKey(@Autowired AccountRepository accounts, @Autowired ApiKeyService keys) {
+        apiKey = keys.create(accounts.createTeam("chat-" + UUID.randomUUID()).id(), null, "test").secret();
     }
 
     @BeforeEach
@@ -117,6 +127,7 @@ class ChatApiTest {
     }
 
     private MvcTestResult post(String body) {
-        return mvc.post().uri("/v1/chat").contentType(MediaType.APPLICATION_JSON).content(body).exchange();
+        return mvc.post().uri("/v1/chat").header("Authorization", "Bearer " + apiKey)
+                .contentType(MediaType.APPLICATION_JSON).content(body).exchange();
     }
 }

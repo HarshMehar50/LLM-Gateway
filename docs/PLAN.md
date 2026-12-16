@@ -7,7 +7,7 @@ Each stage ends with something you can run, plus tests. A stage starts only when
 | 0 | Project setup | done |
 | 1 | Unified API and provider adapters | done |
 | 2 | Retries and fallback | done |
-| 3 | API keys and request log | |
+| 3 | API keys and request log | done |
 | 4 | Rate limits | |
 | 5 | Exact cache | |
 | 6 | Semantic cache | |
@@ -67,7 +67,7 @@ Real fallback is between OpenAI models. It does not cover an OpenAI-wide outage;
 ### 3. API keys and request log
 - Tables for teams, users, API keys (only the hash is stored) and the request log.
 - Admin endpoints to create teams, users and keys.
-- Each request is logged with latency, tokens, model, provider, attempts and cache result. Prompt text is not stored.
+- Each request is logged with latency, tokens, model, provider and attempts. Prompt text is not stored.
 - **Done when** requests can be listed by key, user, team and day.
 
 ### 4. Rate limits
@@ -77,6 +77,7 @@ Real fallback is between OpenAI models. It does not cover an OpenAI-wide outage;
 
 ### 5. Exact cache
 - Key: a hash of the normalised request (model, messages, settings) and the team.
+- The request log records whether an answer came from the cache.
 - TTL by configuration, and a per-request way to bypass the cache.
 - Only complete answers are stored, never errors, refusals or truncated ones.
 - If Redis is down, the request goes to the provider.

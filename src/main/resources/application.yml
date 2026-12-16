@@ -14,6 +14,8 @@ spring:
     url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5433}/${POSTGRES_DB:llm_gateway}
     username: ${POSTGRES_USER:gateway}
     password: ${POSTGRES_PASSWORD:gateway}
+    hikari:
+      connection-timeout: 3000 # milliseconds; fail fast when the database is down
   data:
     redis:
       host: ${REDIS_HOST:localhost}
@@ -33,6 +35,8 @@ management:
       show-components: always
 
 gateway:
+  admin:
+    key: ${GATEWAY_ADMIN_KEY:} # the admin API stays closed while this is blank
   # Names that apps use. Change what is behind a name here, without touching the apps.
   models:
     fast:

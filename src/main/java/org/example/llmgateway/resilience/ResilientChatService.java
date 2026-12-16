@@ -26,8 +26,26 @@ import org.springframework.stereotype.Service;
 @Service
 public class ResilientChatService {
 
-    /** @param target the model that answered, which is not the requested one after a fallback */
-    public record Answer(Target target, ProviderResponse response) {
+    /**
+     * @param target   the model that answered, which is not the requested one after a fallback
+     * @param attempts provider calls made, over all models
+     */
+    public record Answer(Target target, ProviderResponse response, int attempts) {
+    }
+
+    /** One caller's request on its way through the models. */
+    private static class Call {
+
+        private final List<Message> messages;
+        private final Integer maxTokens;
+        private final Instant deadline;
+        private int attempts;
+
+        private Call(List<Message> messages, Integer maxTokens, Instant deadline) {
+            this.messages = messages;
+            this.maxTokens = maxTokens;
+            this.deadline = deadline;
+        }
     }
 
     /** With less time than this left, an attempt is not worth starting. */
@@ -53,12 +71,21 @@ public class ResilientChatService {
         this.sleeper = sleeper;
     }
 
+    /** @throws ChatFailedException if no model could answer */
     public Answer chat(String model, List<Message> messages, Integer maxTokens) {
-        Instant deadline = clock.instant().plus(properties.deadline());
         Target requested = catalog.resolve(model);
+        Call call = new Call(messages, maxTokens, clock.instant().plus(properties.deadline()));
+        try {
+            return callWithFallbacks(requested, call);
+        } catch (ProviderException e) {
+            throw new ChatFailedException(e, call.attempts);
+        }
+    }
+
+    private Answer callWithFallbacks(Target requested, Call call) {
         ProviderException failure;
         try {
-            return callWithRetries(requested, messages, maxTokens, deadline);
+            return callWithRetries(requested, call);
         } catch (ProviderException e) {
             if (!e.isRetryable()) {
                 throw e;
@@ -66,13 +93,13 @@ public class ResilientChatService {
             failure = e;
         }
         for (String fallbackName : requested.fallbacks()) {
-            if (timeLeft(deadline).compareTo(SHORTEST_ATTEMPT) < 0) {
-                log.warn("No time left to fall back from {} to {}", model, fallbackName);
+            if (timeLeft(call).compareTo(SHORTEST_ATTEMPT) < 0) {
+                log.warn("No time left to fall back from {} to {}", requested.name(), fallbackName);
                 break;
             }
-            log.warn("Falling back from {} to {}: {}", model, fallbackName, failure.getMessage());
+            log.warn("Falling back from {} to {}: {}", requested.name(), fallbackName, failure.getMessage());
             try {
-                return callWithRetries(catalog.resolve(fallbackName), messages, maxTokens, deadline);
+                return callWithRetries(catalog.resolve(fallbackName), call);
             } catch (ProviderException e) {
                 // Even a rejected request moves on here: it may be fine for the model that the caller asked for.
                 log.warn("Fallback {} failed: {}", fallbackName, e.getMessage());
@@ -81,12 +108,12 @@ public class ResilientChatService {
         throw failure;
     }
 
-    private Answer callWithRetries(Target target, List<Message> messages, Integer maxTokens, Instant deadline) {
+    private Answer callWithRetries(Target target, Call call) {
         CircuitBreaker circuit = circuits.computeIfAbsent(target.name(), name -> new CircuitBreaker(
                 properties.circuitFailureThreshold(), properties.circuitOpenDuration(), clock));
         ProviderException failure = null;
         for (int attempt = 1; attempt <= properties.maxAttempts(); attempt++) {
-            if (failure != null && !waitBeforeRetry(attempt, failure, deadline)) {
+            if (failure != null && !waitBeforeRetry(attempt, failure, call)) {
                 break;
             }
             if (!circuit.allowsCall()) {
@@ -97,11 +124,12 @@ public class ResilientChatService {
                 }
                 break;
             }
+            call.attempts++;
             try {
                 ProviderResponse response = target.provider().chat(
-                        new ProviderRequest(target.providerModel(), messages, maxTokens, timeLeft(deadline)));
+                        new ProviderRequest(target.providerModel(), call.messages, call.maxTokens, timeLeft(call)));
                 circuit.recordSuccess();
-                return new Answer(target, response);
+                return new Answer(target, response, call.attempts);
             } catch (ProviderException e) {
                 if (!e.isRetryable()) {
                     // The provider is up, it just said no.
@@ -118,7 +146,7 @@ public class ResilientChatService {
     }
 
     /** Returns false, without waiting, if the retry would come too late to be useful. */
-    private boolean waitBeforeRetry(int attempt, ProviderException failure, Instant deadline) {
+    private boolean waitBeforeRetry(int attempt, ProviderException failure, Call call) {
         Duration wait = backoff(attempt - 1);
         Duration requested = failure.retryAfter().orElse(Duration.ZERO);
         if (requested.compareTo(properties.maxBackoff()) > 0) {
@@ -127,7 +155,7 @@ public class ResilientChatService {
         if (requested.compareTo(wait) > 0) {
             wait = requested;
         }
-        if (timeLeft(deadline).minus(wait).compareTo(SHORTEST_ATTEMPT) < 0) {
+        if (timeLeft(call).minus(wait).compareTo(SHORTEST_ATTEMPT) < 0) {
             return false;
         }
         try {
@@ -146,7 +174,7 @@ public class ResilientChatService {
         return Duration.ofMillis(full / 2 + ThreadLocalRandom.current().nextLong(full / 2 + 1));
     }
 
-    private Duration timeLeft(Instant deadline) {
-        return Duration.between(clock.instant(), deadline);
+    private Duration timeLeft(Call call) {
+        return Duration.between(clock.instant(), call.deadline);
     }
 }
