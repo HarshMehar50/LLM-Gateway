@@ -8,7 +8,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class AccountRepository {
 
-    private static final String KEY_COLUMNS = "id, team_id, user_id, name, key_prefix, created_at, revoked_at";
+    private static final String KEY_COLUMNS = "id, team_id, user_id, name, key_prefix, created_at, revoked_at, "
+            + "requests_per_minute, burst";
 
     private final JdbcClient jdbc;
 
@@ -59,9 +60,18 @@ public class AccountRepository {
 
     Optional<Caller> findCaller(String keyHash) {
         return jdbc.sql("""
-                        select id as key_id, team_id, user_id from api_key
+                        select id as key_id, team_id, user_id, requests_per_minute, burst from api_key
                         where key_hash = ? and revoked_at is null""")
                 .param(keyHash).query(Caller.class).optional();
+    }
+
+    /** Sets the key's rate limit; null means the gateway's default. Empty if there is no such key. */
+    public Optional<ApiKey> updateLimit(long keyId, Integer requestsPerMinute, Integer burst) {
+        return jdbc.sql("""
+                        update api_key set requests_per_minute = :requestsPerMinute, burst = :burst
+                        where id = :id returning\s""" + KEY_COLUMNS)
+                .param("id", keyId).param("requestsPerMinute", requestsPerMinute).param("burst", burst)
+                .query(ApiKey.class).optional();
     }
 
     /** Returns false if there is no such key. Revoking a key twice keeps the first date. */

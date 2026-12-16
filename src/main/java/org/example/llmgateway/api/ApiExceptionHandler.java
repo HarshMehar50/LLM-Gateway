@@ -3,6 +3,7 @@ package org.example.llmgateway.api;
 import java.util.stream.Collectors;
 import org.example.llmgateway.auth.NotFoundException;
 import org.example.llmgateway.auth.UnauthorizedException;
+import org.example.llmgateway.limit.RateLimitExceededException;
 import org.example.llmgateway.provider.ProviderException;
 import org.example.llmgateway.provider.UnknownModelException;
 import org.example.llmgateway.resilience.ChatFailedException;
@@ -36,6 +37,15 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
                 .body(ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, e.getMessage()));
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> handle(RateLimitExceededException e) {
+        // The header takes whole seconds. Round up, so that a caller who waits that long gets through.
+        long seconds = e.retryAfter().plusMillis(999).toSeconds();
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(seconds))
+                .body(ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, e.getMessage()));
     }
 
     @ExceptionHandler

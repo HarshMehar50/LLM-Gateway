@@ -20,7 +20,8 @@ spring:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6380}
-      timeout: 2s
+      timeout: 1s
+      connect-timeout: 1s
 
 server:
   port: ${GATEWAY_PORT:8088}
@@ -37,6 +38,9 @@ management:
 gateway:
   admin:
     key: ${GATEWAY_ADMIN_KEY:} # the admin API stays closed while this is blank
+  rate-limit: # default per API key; a key can have its own
+    requests-per-minute: 60
+    burst: 10 # at once, after a quiet period
   # Names that apps use. Change what is behind a name here, without touching the apps.
   models:
     fast:

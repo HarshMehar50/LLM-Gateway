@@ -8,7 +8,7 @@ Each stage ends with something you can run, plus tests. A stage starts only when
 | 1 | Unified API and provider adapters | done |
 | 2 | Retries and fallback | done |
 | 3 | API keys and request log | done |
-| 4 | Rate limits | |
+| 4 | Rate limits | done |
 | 5 | Exact cache | |
 | 6 | Semantic cache | |
 | 7 | Smart routing | |
@@ -73,6 +73,7 @@ Real fallback is between OpenAI models. It does not cover an OpenAI-wide outage;
 ### 4. Rate limits
 - A token bucket per API key in Redis, as a Lua script so it is atomic. Returns 429 with `Retry-After`.
 - Capacity and refill rate set per key, with a default.
+- If Redis is down, requests go through without a limit.
 - **Done when** concurrent requests on one key never exceed its limit.
 
 ### 5. Exact cache
