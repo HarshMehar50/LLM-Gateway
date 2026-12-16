@@ -9,18 +9,39 @@ Needs JDK 21 and Docker. Maven uses `JAVA_HOME`, so point that at a JDK 21 first
 
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Java\jdk-21"
-Copy-Item .env.example .env        # optional: change ports, add your OpenAI key
+Copy-Item .env.example .env        # then set GATEWAY_ADMIN_KEY, and OPENAI_API_KEY for real models
 docker compose up -d --wait        # Redis on 6380, Postgres on 5433
 .\mvnw spring-boot:run             # gateway on http://localhost:8088
 ```
 
 Check it with `curl.exe http://localhost:8088/actuator/health`.
 
+## Create an API key
+
+Every call to `/v1/chat` needs an API key, and keys are created with the admin key from `.env`:
+
+```powershell
+$admin = @{ Authorization = "Bearer <your GATEWAY_ADMIN_KEY>" }
+$team = Invoke-RestMethod http://localhost:8088/admin/teams -Method Post -Headers $admin -ContentType "application/json" -Body '{"name": "my-team"}'
+$key = Invoke-RestMethod "http://localhost:8088/admin/teams/$($team.id)/keys" -Method Post -Headers $admin -ContentType "application/json" -Body '{"name": "my-app"}'
+$key.secret                        # shown only this once, so save it
+```
+
+| Admin endpoint | |
+|---|---|
+| `GET`, `POST /admin/teams` | List or create teams |
+| `GET`, `POST /admin/teams/{id}/users` | List or create users in a team |
+| `GET`, `POST /admin/teams/{id}/keys` | List or create keys. Add `userId` to tie a key to one user |
+| `DELETE /admin/keys/{id}` | Revoke a key |
+| `GET /admin/requests` | Request log, newest first. Filters: `teamId`, `userId`, `keyId`, `day` (UTC), `limit` |
+
+The log holds models, tokens, attempts, status and latency, but never prompts or answers.
+
 ## Use it
 
 ```powershell
 $body = @{ model = "mock"; messages = @(@{ role = "user"; content = "What is the capital of France?" }) } | ConvertTo-Json -Depth 5
-Invoke-RestMethod http://localhost:8088/v1/chat -Method Post -ContentType "application/json" -Body $body
+Invoke-RestMethod http://localhost:8088/v1/chat -Method Post -Headers @{ Authorization = "Bearer $($key.secret)" } -ContentType "application/json" -Body $body
 ```
 
 | Request field | |
