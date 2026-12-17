@@ -9,7 +9,7 @@ Each stage ends with something you can run, plus tests. A stage starts only when
 | 2 | Retries and fallback | done |
 | 3 | API keys and request log | done |
 | 4 | Rate limits | done |
-| 5 | Exact cache | |
+| 5 | Exact cache | done |
 | 6 | Semantic cache | |
 | 7 | Smart routing | |
 | 8 | Dashboard | |
@@ -80,7 +80,7 @@ Real fallback is between OpenAI models. It does not cover an OpenAI-wide outage;
 - Key: a hash of the normalised request (model, messages, settings) and the team.
 - The request log records whether an answer came from the cache.
 - TTL by configuration, and a per-request way to bypass the cache.
-- Only complete answers are stored, never errors, refusals or truncated ones.
+- Only complete answers are stored, never errors, refusals or truncated ones, nor answers of a fallback model.
 - If Redis is down, the request goes to the provider.
 - **Done when** a repeated prompt is answered without a provider call and logged as a cache hit.
 

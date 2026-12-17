@@ -1,11 +1,9 @@
 package org.example.llmgateway.auth;
 
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Base64;
-import java.util.HexFormat;
+import org.example.llmgateway.Hashing;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -40,11 +38,6 @@ public class ApiKeyService {
 
     /** A plain fast hash is enough because keys are long and random, unlike passwords. */
     private static String hash(String secret) {
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(secret.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(digest);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("Every Java platform has SHA-256", e);
-        }
+        return Hashing.sha256Hex(secret.getBytes(StandardCharsets.UTF_8));
     }
 }
