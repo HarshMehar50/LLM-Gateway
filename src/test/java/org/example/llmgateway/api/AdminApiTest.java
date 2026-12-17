@@ -128,6 +128,28 @@ class AdminApiTest {
     }
 
     @Test
+    void keysCanHaveTheirOwnRateLimit() {
+        MvcTestResult created = createKey("{\"name\": \"app\"}");
+        String secret = read(created, "$.secret");
+        String limitUri = "/admin/keys/" + read(created, "$.details.id") + "/limit";
+        assertThat(admin("PUT", limitUri, "{\"requestsPerMinute\": 2, \"burst\": 1}")).hasStatusOk().bodyJson()
+                .isLenientlyEqualTo("{\"requestsPerMinute\": 2, \"burst\": 1}");
+
+        assertThat(chat(secret, "mock")).hasStatusOk();
+        MvcTestResult limited = chat(secret, "mock");
+        assertThat(limited).hasStatus(429).bodyJson().extractingPath("$.detail")
+                .isEqualTo("This API key is over its limit of 2 requests per minute");
+        assertThat(Integer.parseInt(limited.getResponse().getHeader("Retry-After"))).isBetween(1, 30);
+        assertThat(admin("GET", "/admin/requests?teamId=" + teamId + "&limit=1", null)).bodyJson()
+                .isLenientlyEqualTo("[{\"status\": 429, \"attempts\": 0}]");
+
+        assertThat(admin("PUT", limitUri, "{}")).hasStatusOk().bodyJson()
+                .isLenientlyEqualTo("{\"requestsPerMinute\": null, \"burst\": null}");
+        assertThat(admin("PUT", limitUri, "{\"burst\": 0}")).hasStatus(400);
+        assertThat(admin("PUT", "/admin/keys/999999/limit", "{}")).hasStatus(404);
+    }
+
+    @Test
     void doesNotLogUnauthenticatedRequests() {
         long before = jdbc.sql("select count(*) from request_log").query(Long.class).single();
 

@@ -32,6 +32,7 @@ $key.secret                        # shown only this once, so save it
 | `GET`, `POST /admin/teams` | List or create teams |
 | `GET`, `POST /admin/teams/{id}/users` | List or create users in a team |
 | `GET`, `POST /admin/teams/{id}/keys` | List or create keys. Add `userId` to tie a key to one user |
+| `PUT /admin/keys/{id}/limit` | Set the key's rate limit, such as `{"requestsPerMinute": 120, "burst": 20}`. `{}` restores the default |
 | `DELETE /admin/keys/{id}` | Revoke a key |
 | `GET /admin/requests` | Request log, newest first. Filters: `teamId`, `userId`, `keyId`, `day` (UTC), `limit` |
 
@@ -52,6 +53,14 @@ Invoke-RestMethod http://localhost:8088/v1/chat -Method Post -Headers @{ Authori
 
 `finishReason` in the response is `stop`, `length` (cut off by the limit), `refusal` or `other`. Errors are
 `application/problem+json` with an explanation in `detail`.
+
+### Rate limits
+
+Each key may make 60 requests per minute, and up to 10 at once after a quiet period. Over the limit, the gateway
+answers 429, and `Retry-After` says how many seconds to wait. Every request with a valid key counts, even an invalid
+one. The default is under `gateway.rate-limit` in `application.yml`.
+
+If Redis is down, requests are let through without a limit.
 
 ### When a model fails
 

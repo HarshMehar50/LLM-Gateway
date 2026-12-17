@@ -1,6 +1,8 @@
 package org.example.llmgateway.api;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -41,6 +44,10 @@ public class AdminController {
 
     /** @param userId leave out for a key that the whole team shares */
     public record NewKey(@NotBlank @Size(max = 100) String name, Long userId) {
+    }
+
+    /** A value that is left out goes back to the gateway's default. */
+    public record NewLimit(@Min(1) @Max(1_000_000) Integer requestsPerMinute, @Min(1) @Max(1_000_000) Integer burst) {
     }
 
     private final AccountRepository accounts;
@@ -92,6 +99,12 @@ public class AdminController {
     public List<ApiKey> keys(@PathVariable long teamId) {
         requireTeam(teamId);
         return accounts.findKeys(teamId);
+    }
+
+    @PutMapping("/keys/{keyId}/limit")
+    public ApiKey setLimit(@PathVariable long keyId, @Valid @RequestBody NewLimit limit) {
+        return accounts.updateLimit(keyId, limit.requestsPerMinute(), limit.burst())
+                .orElseThrow(() -> new NotFoundException("There is no key " + keyId));
     }
 
     @DeleteMapping("/keys/{keyId}")
