@@ -1,5 +1,6 @@
 package org.example.llmgateway.requestlog;
 
+import org.example.llmgateway.cache.CachingChatService.Reply;
 import org.example.llmgateway.provider.ProviderResponse;
 import org.example.llmgateway.resilience.ChatFailedException;
 import org.example.llmgateway.resilience.ResilientChatService.Answer;
@@ -21,12 +22,14 @@ public class RequestTrace {
     Long outputTokens;
     int attempts;
     String error;
+    String cacheResult;
 
     public void requested(String model) {
         requestedModel = model;
     }
 
-    public void answered(Answer answer) {
+    public void answered(Reply reply) {
+        Answer answer = reply.answer();
         ProviderResponse response = answer.response();
         answeredModel = answer.target().name();
         provider = answer.target().provider().name();
@@ -35,6 +38,7 @@ public class RequestTrace {
         inputTokens = response.usage().inputTokens();
         outputTokens = response.usage().outputTokens();
         attempts = answer.attempts();
+        cacheResult = reply.cacheResult().name();
     }
 
     public void failed(ChatFailedException e) {

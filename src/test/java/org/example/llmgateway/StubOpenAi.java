@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /** A local HTTP server standing in for OpenAI. Answers with whatever was set last and records the request. */
 public class StubOpenAi implements AutoCloseable {
@@ -24,6 +25,7 @@ public class StubOpenAi implements AutoCloseable {
     private volatile Map<String, String> headers = Map.of();
     private volatile String failingModel;
     private volatile Duration delay = Duration.ZERO;
+    private final AtomicInteger requestCount = new AtomicInteger();
     private volatile String lastBody;
     private volatile String lastAuthorization;
 
@@ -35,6 +37,7 @@ public class StubOpenAi implements AutoCloseable {
         }
         server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         server.createContext("/v1/chat/completions", exchange -> {
+            requestCount.incrementAndGet();
             lastBody = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             lastAuthorization = exchange.getRequestHeaders().getFirst("Authorization");
             try {
@@ -75,6 +78,10 @@ public class StubOpenAi implements AutoCloseable {
 
     public void delay(Duration delay) {
         this.delay = delay;
+    }
+
+    public int requestCount() {
+        return requestCount.get();
     }
 
     public String lastBody() {

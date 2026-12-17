@@ -24,11 +24,12 @@ public class RequestLogRepository {
     void save(long keyId, RequestTrace trace, int status) {
         jdbc.sql("""
                         insert into request_log (api_key_id, requested_model, answered_model, provider, provider_model,
-                            finish_reason, input_tokens, output_tokens, attempts, status, error, latency_ms)
-                        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+                            finish_reason, input_tokens, output_tokens, attempts, status, error, latency_ms,
+                            cache_result)
+                        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
                 .params(keyId, trace.requestedModel, trace.answeredModel, trace.provider, trace.providerModel,
                         trace.finishReason, trace.inputTokens, trace.outputTokens, trace.attempts, status, trace.error,
-                        trace.elapsedMillis())
+                        trace.elapsedMillis(), trace.cacheResult)
                 .update();
     }
 

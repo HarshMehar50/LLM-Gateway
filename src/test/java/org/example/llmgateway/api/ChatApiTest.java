@@ -68,10 +68,11 @@ class ChatApiTest {
         assertThat(post(request.formatted("mock"))).hasStatusOk().bodyJson().isStrictlyEqualTo("""
                 {"model": "mock", "provider": "mock", "providerModel": "mock-1",
                  "content": "Mock reply to: Capital of France?", "finishReason": "stop",
-                 "usage": {"inputTokens": 3, "outputTokens": 6}}""");
+                 "usage": {"inputTokens": 3, "outputTokens": 6}, "cache": "miss"}""");
         assertThat(post(request.formatted("fast"))).hasStatusOk().bodyJson().isStrictlyEqualTo("""
                 {"model": "fast", "provider": "openai", "providerModel": "gpt-6-luna",
-                 "content": "Paris", "finishReason": "stop", "usage": {"inputTokens": 12, "outputTokens": 3}}""");
+                 "content": "Paris", "finishReason": "stop", "usage": {"inputTokens": 12, "outputTokens": 3},
+                 "cache": "miss"}""");
     }
 
     @Test

@@ -15,9 +15,10 @@ import org.example.llmgateway.provider.Role;
 /**
  * @param model     a name from the gateway's model catalogue
  * @param maxTokens output token limit including hidden reasoning, or null for the provider's default
+ * @param cache     false to get a fresh answer that is not saved either; null means true
  */
 public record ChatRequest(@NotBlank @Size(max = 100) String model, @NotEmpty List<@NotNull @Valid Message> messages,
-                          @Positive Integer maxTokens) {
+                          @Positive Integer maxTokens, Boolean cache) {
 
     @JsonIgnore
     @AssertTrue(message = "the last message must have the role 'user'")

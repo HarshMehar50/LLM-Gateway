@@ -41,6 +41,8 @@ gateway:
   rate-limit: # default per API key; a key can have its own
     requests-per-minute: 60
     burst: 10 # at once, after a quiet period
+  cache:
+    ttl: 1h # how long an answer is kept
   # Names that apps use. Change what is behind a name here, without touching the apps.
   models:
     fast:

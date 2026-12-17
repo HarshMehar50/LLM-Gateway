@@ -49,10 +49,20 @@ Invoke-RestMethod http://localhost:8088/v1/chat -Method Post -Headers @{ Authori
 |---|---|
 | `model` | `fast`, `balanced`, `powerful` (OpenAI) or `mock`. Defined in `application.yml` |
 | `messages` | `role` is `system`, `user` or `assistant`; the last one must be from `user` |
+| `cache` | Optional. `false` gives a fresh answer, which is not saved either |
 | `maxTokens` | Optional. Includes hidden reasoning tokens, so a low limit can leave `content` empty |
 
 `finishReason` in the response is `stop`, `length` (cut off by the limit), `refusal` or `other`. Errors are
 `application/problem+json` with an explanation in `detail`.
+
+### Cache
+
+An identical request from the same team gets the saved answer for an hour, without calling a model. `cache` in the
+response is `exact` for a saved answer, `miss` if a model was called, or `bypass`. Identical means the same model,
+messages and `maxTokens`. Answers are never shared between teams, and refusals, truncated answers and answers of a
+fallback model are not saved.
+
+Saved answers are readable text in Redis until they expire. The time is `gateway.cache.ttl` in `application.yml`.
 
 ### Rate limits
 
