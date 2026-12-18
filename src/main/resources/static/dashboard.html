@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM Gateway dashboard</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f9;
+    --surface: #ffffff;
+    --text: #191919;
+    --text-2: #666666;
+    --grid: #e7e7e7;
+    --axis: #c2c2c2;
+    --border: rgba(11, 11, 11, 0.10);
+    --hover: rgba(11, 11, 11, 0.04);
+    --series-1: #257de0;
+    --series-2: #f47230;
+    --good: #0aac23;
+    --warning: #fbb315;
+    --critical: #dc3c3d;
+    --focus: #257de0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page: #0b0b0b;
+      --surface: #191919;
+      --text: #efefef;
+      --text-2: #9c9c9c;
+      --grid: #303030;
+      --axis: #474747;
+      --border: rgba(255, 255, 255, 0.10);
+      --hover: rgba(255, 255, 255, 0.06);
+      --series-1: #338ced;
+      --series-2: #e76624;
+      --focus: #338ced;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--text);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 1240px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 16px; }
+  h2 { font-size: 15px; font-weight: 600; margin: 0; }
+  button, select, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 20px; }
+  .segmented { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); }
+  .segmented button { border: 0; background: none; padding: 6px 12px; cursor: pointer; }
+  .segmented button + button { border-left: 1px solid var(--border); }
+  .segmented button:hover { background: var(--hover); }
+  .segmented button[aria-pressed="true"] { font-weight: 600; background: var(--hover); }
+  select, .plain { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); padding: 6px 10px; }
+  .plain { cursor: pointer; }
+  .plain:hover { background: var(--hover); }
+  .muted { color: var(--text-2); }
+  .spacer { flex: 1; }
+
+  .banner { border: 1px solid var(--critical); border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; background: var(--surface); }
+  .banner[hidden] { display: none; }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .tile { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .tile .label { color: var(--text-2); font-size: 13px; }
+  .tile .value { font-size: 26px; font-weight: 600; margin-top: 2px; }
+  .tile .note { color: var(--text-2); font-size: 12px; margin-top: 2px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .card { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; min-width: 0; }
+  .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; color: var(--text-2); font-size: 12px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .chart { width: 100%; }
+  .chart svg { display: block; overflow: visible; }
+  .chart text { fill: var(--text-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .chart .end-label { fill: var(--text); font-size: 12px; }
+  .empty { color: var(--text-2); padding: 48px 0; text-align: center; }
+  details { margin-top: 8px; }
+  summary { cursor: pointer; color: var(--text-2); font-size: 13px; }
+  .loading .tiles, .loading .grid, .loading .wide { opacity: 0.55; transition: opacity 0.2s; }
+
+  .tooltip {
+    position: absolute; pointer-events: none; z-index: 2; min-width: 150px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12); padding: 8px 10px; font-size: 12px;
+  }
+  .tooltip[hidden] { display: none; }
+  .tooltip .when { color: var(--text-2); margin-bottom: 4px; }
+  .tooltip .row { display: flex; align-items: center; gap: 8px; }
+  .tooltip .row strong { font-variant-numeric: tabular-nums; }
+  .key { display: inline-block; width: 12px; height: 2px; border-radius: 1px; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+
+  .wide { margin-bottom: 12px; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+  th { color: var(--text-2); font-weight: 500; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.wrap { white-space: normal; min-width: 180px; color: var(--text-2); }
+  .status { display: inline-flex; align-items: center; gap: 6px; }
+  .status i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  dialog { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); padding: 24px; width: min(420px, 90vw); }
+  dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
+  dialog label { display: block; margin: 12px 0 6px; }
+  dialog input { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: var(--page); }
+  dialog .actions { display: flex; justify-content: flex-end; margin-top: 16px; }
+  dialog .error { color: var(--critical); min-height: 1.4em; margin-top: 8px; font-size: 13px; }
+</style>
+</head>
+<body>
+<main id="app">
+  <h1>LLM Gateway</h1>
+
+  <div class="filters" role="toolbar" aria-label="Filters">
+    <div class="segmented" id="ranges" aria-label="Time range">
+      <button type="button" data-hours="1">Last hour</button>
+      <button type="button" data-hours="24">24 hours</button>
+      <button type="button" data-hours="168">7 days</button>
+      <button type="button" data-hours="720">30 days</button>
+    </div>
+    <label class="muted">Team
+      <select id="team"><option value="">All teams</option></select>
+    </label>
+    <button type="button" class="plain" id="refresh">Refresh</button>
+    <span class="muted" id="updated"></span>
+    <span class="spacer"></span>
+    <button type="button" class="plain" id="signout">Sign out</button>
+  </div>
+
+  <div class="banner" id="banner" role="alert" hidden></div>
+
+  <section class="tiles" id="tiles" aria-label="Totals"></section>
+
+  <section class="grid">
+    <div class="card">
+      <div class="card-head"><h2>Requests</h2><div class="legend" id="requests-legend"></div></div>
+      <div class="chart" id="requests-chart"></div>
+      <details><summary>Table view</summary><div class="table-wrap" id="requests-table"></div></details>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Not answered</h2><div class="legend" id="errors-legend"></div></div>
+      <div class="chart" id="errors-chart"></div>
+      <details><summary>Table view</summary><div class="table-wrap" id="errors-table"></div></details>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Model response time</h2><div class="legend" id="latency-legend"></div></div>
+      <div class="chart" id="latency-chart"></div>
+      <details><summary>Table view</summary><div class="table-wrap" id="latency-table"></div></details>
+    </div>
+  </section>
+
+  <section class="grid">
+    <div class="card"><div class="card-head"><h2>By model</h2><span class="muted">model that answered</span></div><div class="table-wrap" id="models"></div></div>
+    <div class="card"><div class="card-head"><h2>By team</h2></div><div class="table-wrap" id="teams"></div></div>
+  </section>
+
+  <section class="card wide">
+    <div class="card-head"><h2>Latest requests</h2><span class="muted">newest first, at most 50</span></div>
+    <div class="table-wrap" id="recent"></div>
+  </section>
+</main>
+
+<dialog id="login">
+  <form method="dialog" id="login-form">
+    <h2>Sign in</h2>
+    <p class="muted">The dashboard shows every team's activity, so it needs the gateway's admin key (GATEWAY_ADMIN_KEY).
+      It is kept only until this tab is closed.</p>
+    <label for="admin-key">Admin key</label>
+    <input id="admin-key" type="password" autocomplete="current-password" required>
+    <div class="error" id="login-error" role="alert"></div>
+    <div class="actions"><button class="plain" type="submit">Sign in</button></div>
+  </form>
+</dialog>
+
+<script>
+"use strict";
+
+const KEY_STORAGE = "gateway-admin-key";
+const REFRESH_MS = 30000;
+const SVG = "http://www.w3.org/2000/svg";
+const state = { hours: 24, teamId: "", key: sessionStorage.getItem(KEY_STORAGE), teams: new Map(), timer: null };
+
+const $ = id => document.getElementById(id);
+const whole = new Intl.NumberFormat();
+const compact = new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 });
+const percent = new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 1 });
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+/** Builds an element. Text always goes in as text, never as HTML, because names come from the server. */
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v !== null && v !== undefined) node.setAttribute(k, v);
+  }
+  for (const child of children) node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  return node;
+}
+
+function svg(tag, attrs = {}) {
+  const node = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  return node;
+}
+
+function duration(ms) {
+  if (ms === null || ms === undefined) return "–";
+  return ms < 1000 ? `${whole.format(ms)} ms` : `${(ms / 1000).toFixed(ms < 10000 ? 2 : 1)} s`;
+}
+
+function when(iso, minutes) {
+  const date = new Date(iso);
+  if (minutes >= 1440) return date.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  if (minutes >= 360) return date.toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  return date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+}
+
+// ---- Data ----
+
+async function api(path) {
+  const response = await fetch(path, { headers: { Authorization: `Bearer ${state.key}` } });
+  if (response.status === 401) throw Object.assign(new Error("unauthorized"), { unauthorized: true });
+  if (!response.ok) throw new Error(`The gateway answered ${response.status}`);
+  return response.json();
+}
+
+async function load() {
+  if (!state.key) return showLogin();
+  $("app").classList.add("loading");
+  try {
+    const team = state.teamId ? `&teamId=${encodeURIComponent(state.teamId)}` : "";
+    const [stats, teams, recent] = await Promise.all([
+      api(`/admin/stats?hours=${state.hours}${team}`),
+      api("/admin/teams"),
+      api(`/admin/requests?limit=50${team}`),
+    ]);
+    $("banner").hidden = true;
+    renderTeams(teams);
+    render(stats, recent);
+    $("updated").textContent = `Updated ${new Date().toLocaleTimeString()}`;
+  } catch (e) {
+    if (e.unauthorized) {
+      sessionStorage.removeItem(KEY_STORAGE);
+      state.key = null;
+      return showLogin("The admin key was not accepted.");
+    }
+    $("banner").textContent = `Could not load the figures: ${e.message}. The last ones shown are kept.`;
+    $("banner").hidden = false;
+  } finally {
+    $("app").classList.remove("loading");
+  }
+}
+
+function schedule() {
+  clearInterval(state.timer);
+  state.timer = setInterval(() => { if (!document.hidden && state.key) load(); }, REFRESH_MS);
+}
+
+// ---- Rendering ----
+
+function render(stats, recent) {
+  renderTiles(stats.summary);
+  const minutes = stats.bucketMinutes;
+  const buckets = stats.buckets;
+
+  const requestSeries = [
+    { key: "answered", label: "Answered by a model", color: css("--series-1") },
+    { key: "cached", label: "From the cache", color: css("--series-2") },
+  ];
+  legend($("requests-legend"), requestSeries, "swatch");
+  columns($("requests-chart"), buckets, requestSeries, minutes, b => requestSeries.map(s => [s, whole.format(b[s.key])]));
+  table($("requests-table"), ["Period", "Answered by a model", "From the cache"],
+    buckets.map(b => [when(b.start, minutes), b.answered, b.cached]));
+
+  // Status colours, since these say how bad it was: a rejection such as a rate limit is the caller's to fix.
+  const errorSeries = [
+    { key: "rejected", label: "Rejected (4xx)", color: css("--warning") },
+    { key: "failed", label: "Failed (5xx)", color: css("--critical") },
+  ];
+  legend($("errors-legend"), errorSeries, "swatch");
+  columns($("errors-chart"), buckets, errorSeries, minutes, b => errorSeries.map(s => [s, whole.format(b[s.key])]));
+  table($("errors-table"), ["Period", "Rejected (4xx)", "Failed (5xx)"],
+    buckets.map(b => [when(b.start, minutes), b.rejected, b.failed]));
+
+  const latencySeries = [
+    { key: "p50LatencyMs", label: "Median", short: "p50", color: css("--series-1") },
+    { key: "p95LatencyMs", label: "95th percentile", short: "p95", color: css("--series-2") },
+  ];
+  legend($("latency-legend"), latencySeries, "key");
+  lines($("latency-chart"), buckets, latencySeries, minutes);
+  table($("latency-table"), ["Period", "Median", "95th percentile"],
+    buckets.map(b => [when(b.start, minutes), duration(b.p50LatencyMs), duration(b.p95LatencyMs)]));
+
+  table($("models"), ["Model", "Requests", "Input tokens", "Output tokens", "p95 time"],
+    stats.models.map(m => [m.model, m.requests, m.inputTokens, m.outputTokens, duration(m.p95LatencyMs)]),
+    "No model answered in this period.");
+  table($("teams"), ["Team", "Requests", "From cache", "Rejected", "Failed", "Tokens"],
+    stats.teams.map(t => [t.team, t.requests, t.cached, t.rejected, t.failed, t.inputTokens + t.outputTokens]),
+    "No requests in this period.");
+  renderRecent(recent);
+}
+
+function renderTiles(s) {
+  const lookups = s.answered + s.cached;
+  const tiles = [
+    ["Requests", compact.format(s.requests), `${whole.format(s.answered + s.cached)} answered`],
+    ["Cache hit rate", lookups ? percent.format(s.cached / lookups) : "–", `${whole.format(s.cached)} from the cache`],
+    ["Failed", whole.format(s.failed), s.requests ? `${percent.format(s.failed / s.requests)} of requests` : "no requests"],
+    ["Rejected", whole.format(s.rejected), `${whole.format(s.rateLimited)} over a rate limit`],
+    ["Tokens", compact.format(s.inputTokens + s.outputTokens), `${compact.format(s.inputTokens)} in · ${compact.format(s.outputTokens)} out`],
+    ["Median response time", duration(s.p50LatencyMs), `95th percentile ${duration(s.p95LatencyMs)}`],
+    ["Retried or fell back", whole.format(s.retried), "requests needing more than one call"],
+  ];
+  $("tiles").replaceChildren(...tiles.map(([label, value, note]) =>
+    el("div", { class: "tile" }, el("div", { class: "label" }, label), el("div", { class: "value" }, value),
+      el("div", { class: "note" }, note))));
+}
+
+function renderTeams(teams) {
+  const select = $("team");
+  const known = new Set([...select.options].map(o => o.value));
+  for (const team of teams) {
+    state.teams.set(team.id, team.name);
+    if (!known.has(String(team.id))) select.append(el("option", { value: team.id }, team.name));
+  }
+}
+
+function renderRecent(entries) {
+  table($("recent"), ["Time", "Team", "Requested", "Answered by", "Status", "Cache", "Tokens in", "Tokens out", "Calls", "Time taken", "Routing"],
+    entries.map(e => [
+      new Date(e.createdAt).toLocaleString(),
+      state.teams.get(e.teamId) ?? `#${e.teamId}`,
+      e.requestedModel ?? "–",
+      e.answeredModel ?? "–",
+      statusCell(e.status, e.error),
+      (e.cacheResult ?? "–").toLowerCase(),
+      e.inputTokens ?? "–",
+      e.outputTokens ?? "–",
+      e.attempts,
+      duration(e.latencyMs),
+      { wrap: e.routing ?? "" },
+    ]), "No requests in this period.");
+}
+
+function statusCell(status, error) {
+  const [color, word] = status >= 500 ? ["--critical", "failed"] : status >= 400 ? ["--warning", "rejected"] : ["--good", "ok"];
+  const detail = error ? `${word}, ${error.toLowerCase().replaceAll("_", " ")}` : word;
+  return el("span", { class: "status" }, el("i", { style: `background:${css(color)}`, "aria-hidden": "true" }), `${status} ${detail}`);
+}
+
+function legend(target, series, mark) {
+  target.replaceChildren(...series.map(s =>
+    el("span", {}, el("i", { class: mark, style: `background:${s.color}`, "aria-hidden": "true" }), s.label)));
+}
+
+/** A table; numbers are right-aligned, and cells can also be nodes or {wrap: text}. */
+function table(target, headers, rows, emptyText = "No data.") {
+  if (!rows.length) return target.replaceChildren(el("p", { class: "empty" }, emptyText));
+  const numeric = headers.map((_, i) => rows.every(r => typeof r[i] === "number"));
+  const head = el("tr", {}, ...headers.map((h, i) => el("th", { class: numeric[i] ? "num" : null, scope: "col" }, h)));
+  const body = rows.map(r => el("tr", {}, ...r.map((cell, i) => {
+    if (cell && cell.wrap !== undefined) return el("td", { class: "wrap" }, cell.wrap);
+    return el("td", { class: numeric[i] ? "num" : null }, typeof cell === "number" ? whole.format(cell) : cell);
+  })));
+  target.replaceChildren(el("table", {}, el("thead", {}, head), el("tbody", {}, ...body)));
+}
+
+// ---- Charts ----
+
+const HEIGHT = 200;
+const MARGIN = { top: 10, right: 16, bottom: 26, left: 52 };
+
+function frame(target, maxValue, format) {
+  const width = Math.max(target.clientWidth, 280);
+  const plot = { x: MARGIN.left, y: MARGIN.top, w: width - MARGIN.left - MARGIN.right, h: HEIGHT - MARGIN.top - MARGIN.bottom };
+  const ticks = niceTicks(maxValue);
+  const top = ticks[ticks.length - 1];
+  const scaleY = v => plot.y + plot.h - (v / top) * plot.h;
+  const root = svg("svg", { width, height: HEIGHT, role: "img" });
+  for (const t of ticks) {
+    const y = Math.round(scaleY(t)) + 0.5;
+    root.append(svg("line", { x1: plot.x, x2: plot.x + plot.w, y1: y, y2: y, stroke: t === 0 ? css("--axis") : css("--grid") }));
+    const label = svg("text", { x: plot.x - 8, y: y + 4, "text-anchor": "end" });
+    label.textContent = format(t);
+    root.append(label);
+  }
+  return { root, plot, scaleY, width };
+}
+
+function niceTicks(max) {
+  if (!(max > 0)) return [0, 1];
+  const rough = max / 4;
+  const magnitude = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 5, 10].map(m => m * magnitude).find(s => s >= rough);
+  const ticks = [];
+  for (let t = 0; t < max + step; t += step) ticks.push(t);
+  return ticks;
+}
+
+function xLabels(root, plot, buckets, minutes, xAt) {
+  const every = Math.max(1, Math.ceil(buckets.length / Math.max(2, Math.floor(plot.w / 90))));
+  buckets.forEach((b, i) => {
+    if (i % every !== 0) return;
+    const label = svg("text", { x: xAt(i), y: plot.y + plot.h + 18, "text-anchor": "middle" });
+    label.textContent = when(b.start, minutes);
+    root.append(label);
+  });
+}
+
+function emptyChart(target, text) {
+  target.replaceChildren(el("div", { class: "empty" }, text));
+}
+
+/** Stacked columns, one per bucket. Each column is a hover and focus target as tall as the plot. */
+function columns(target, buckets, series, minutes, tooltipRows) {
+  const totals = buckets.map(b => series.reduce((sum, s) => sum + b[s.key], 0));
+  if (!totals.some(t => t > 0)) return emptyChart(target, "Nothing in this period.");
+  const { root, plot, scaleY } = frame(target, Math.max(...totals), v => compact.format(v));
+  const band = plot.w / buckets.length;
+  const barWidth = Math.max(2, Math.min(24, band * 0.6));
+  const xAt = i => plot.x + band * i + band / 2;
+  const tooltip = tooltipFor(target);
+
+  buckets.forEach((b, i) => {
+    const x = xAt(i) - barWidth / 2;
+    const parts = series.filter(s => b[s.key] > 0);
+    let base = 0;
+    parts.forEach((s, j) => {
+      const y0 = scaleY(base), y1 = scaleY(base + b[s.key]);
+      base += b[s.key];
+      const isTop = j === parts.length - 1;
+      const height = Math.max(1, y0 - y1 - (isTop ? 0 : 2));   // 2px surface gap between segments
+      root.append(svg("path", { d: columnPath(x, y1 + (isTop ? 0 : 2), barWidth, height, isTop ? 4 : 0), fill: s.color }));
+    });
+    const hit = svg("rect", { x: plot.x + band * i, y: plot.y, width: band, height: plot.h, fill: "transparent", tabindex: 0,
+      "aria-label": `${when(b.start, minutes)}: ` + tooltipRows(b).map(([s, v]) => `${s.label} ${v}`).join(", ") });
+    const show = () => {
+      hit.setAttribute("fill", css("--hover"));
+      tooltip.show(when(b.start, minutes), tooltipRows(b), xAt(i), plot.y);
+    };
+    const hide = () => { hit.setAttribute("fill", "transparent"); tooltip.hide(); };
+    hit.addEventListener("pointerenter", show);
+    hit.addEventListener("focus", show);
+    hit.addEventListener("pointerleave", hide);
+    hit.addEventListener("blur", hide);
+    root.append(hit);
+  });
+  xLabels(root, plot, buckets, minutes, xAt);
+  target.replaceChildren(root, tooltip.node);
+}
+
+/** A column with rounded top corners and a square base. */
+function columnPath(x, y, w, h, r) {
+  r = Math.min(r, w / 2, h);
+  return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+}
+
+/** Lines with gaps where a bucket has no value, end labels, and a crosshair that snaps to the nearest bucket. */
+function lines(target, buckets, series, minutes) {
+  const values = buckets.flatMap(b => series.map(s => b[s.key])).filter(v => v !== null);
+  if (!values.length) return emptyChart(target, "No model answers in this period.");
+  const { root, plot, scaleY, width } = frame(target, Math.max(...values), v => duration(v));
+  const step = buckets.length > 1 ? (plot.w - 70) / (buckets.length - 1) : 0;   // room on the right for end labels
+  const xAt = i => plot.x + step * i;
+  const tooltip = tooltipFor(target);
+
+  const ends = [];
+  for (const s of series) {
+    let d = "", pen = false, last = null;
+    buckets.forEach((b, i) => {
+      const v = b[s.key];
+      if (v === null) { pen = false; return; }
+      d += `${pen ? "L" : "M"}${xAt(i)},${scaleY(v)}`;
+      pen = true;
+      last = i;
+    });
+    root.append(svg("path", { d, fill: "none", stroke: s.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+    if (last !== null) ends.push({ s, i: last, y: scaleY(buckets[last][s.key]), v: buckets[last][s.key] });
+  }
+  // End labels only when they sit apart; otherwise the legend and tooltip carry the names.
+  const apart = ends.length < 2 || Math.abs(ends[0].y - ends[1].y) >= 14;
+  for (const e of ends) {
+    root.append(svg("circle", { cx: xAt(e.i), cy: e.y, r: 4, fill: e.s.color, stroke: css("--surface"), "stroke-width": 2 }));
+    if (apart) {
+      const label = svg("text", { x: xAt(e.i) + 8, y: e.y + 4, class: "end-label" });
+      label.textContent = `${e.s.short} ${duration(e.v)}`;
+      root.append(label);
+    }
+  }
+
+  const cross = svg("line", { y1: plot.y, y2: plot.y + plot.h, stroke: css("--axis"), visibility: "hidden" });
+  root.append(cross);
+  const overlay = svg("rect", { x: plot.x, y: plot.y, width: plot.w, height: plot.h, fill: "transparent", tabindex: 0,
+    "aria-label": "Response time per period; the table view lists every value" });
+  let focused = buckets.length - 1;
+  const showAt = i => {
+    focused = i;
+    const x = xAt(i);
+    cross.setAttribute("x1", x); cross.setAttribute("x2", x); cross.setAttribute("visibility", "visible");
+    tooltip.show(when(buckets[i].start, minutes), series.map(s => [s, duration(buckets[i][s.key])]), x, plot.y);
+  };
+  const hide = () => { cross.setAttribute("visibility", "hidden"); tooltip.hide(); };
+  overlay.addEventListener("pointermove", e => {
+    const box = root.getBoundingClientRect();
+    const i = step ? Math.round((e.clientX - box.left - plot.x) / step) : 0;
+    showAt(Math.min(buckets.length - 1, Math.max(0, i)));
+  });
+  overlay.addEventListener("pointerleave", hide);
+  overlay.addEventListener("focus", () => showAt(focused));
+  overlay.addEventListener("blur", hide);
+  overlay.addEventListener("keydown", e => {
+    if (e.key === "ArrowLeft") showAt(Math.max(0, focused - 1));
+    if (e.key === "ArrowRight") showAt(Math.min(buckets.length - 1, focused + 1));
+  });
+  root.append(overlay);
+  xLabels(root, plot, buckets, minutes, xAt);
+  target.replaceChildren(root, tooltip.node);
+}
+
+/** One tooltip per chart: the value leads, the name follows, keyed by a short line in the series colour. */
+function tooltipFor(target) {
+  const node = el("div", { class: "tooltip", hidden: "" });
+  return {
+    node,
+    show(title, rows, x, y) {
+      node.replaceChildren(el("div", { class: "when" }, title), ...rows.map(([s, value]) =>
+        el("div", { class: "row" }, el("i", { class: "key", style: `background:${s.color}`, "aria-hidden": "true" }),
+          el("strong", {}, value), el("span", { class: "muted" }, s.label))));
+      node.hidden = false;
+      const chart = target.getBoundingClientRect();
+      const card = target.offsetParent.getBoundingClientRect();
+      const left = Math.min(chart.left - card.left + x + 12, card.width - node.offsetWidth - 8);
+      node.style.left = `${Math.max(8, left)}px`;
+      node.style.top = `${chart.top - card.top + y}px`;
+    },
+    hide() { node.hidden = true; },
+  };
+}
+
+// ---- Controls ----
+
+function showLogin(message = "") {
+  $("login-error").textContent = message;
+  $("admin-key").value = "";
+  if (!$("login").open) $("login").showModal();
+}
+
+$("login-form").addEventListener("submit", () => {
+  state.key = $("admin-key").value.trim();
+  sessionStorage.setItem(KEY_STORAGE, state.key);
+  load();
+});
+
+$("ranges").addEventListener("click", e => {
+  const button = e.target.closest("button[data-hours]");
+  if (!button) return;
+  state.hours = Number(button.dataset.hours);
+  markRange();
+  load();
+});
+
+function markRange() {
+  for (const b of $("ranges").querySelectorAll("button")) b.setAttribute("aria-pressed", String(Number(b.dataset.hours) === state.hours));
+}
+
+$("team").addEventListener("change", e => { state.teamId = e.target.value; load(); });
+$("refresh").addEventListener("click", load);
+$("signout").addEventListener("click", () => {
+  sessionStorage.removeItem(KEY_STORAGE);
+  state.key = null;
+  showLogin();
+});
+
+let resizeTimer;
+window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(load, 250); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", load);
+
+markRange();
+schedule();
+load();
+</script>
+</body>
+</html>

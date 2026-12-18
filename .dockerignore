@@ -1,0 +1,10 @@
+# Keys and local settings stay out of the image.
+.env
+*.env
+target
+.git
+.idea
+.vscode
+*.iml
+docs
+HELP.md

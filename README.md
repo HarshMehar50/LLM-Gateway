@@ -16,6 +16,23 @@ docker compose up -d --wait        # Redis on 6380, Postgres on 5433
 
 Check it with `curl.exe http://localhost:8088/actuator/health`.
 
+To run the gateway in Docker too, with no JDK needed, use `docker compose --profile app up -d --build`. It reads
+`GATEWAY_ADMIN_KEY` and `OPENAI_API_KEY` from `.env`; the image never contains them. Stop a gateway started from the
+IDE first, since both use port 8088.
+
+## Dashboard
+
+Open http://localhost:8088 and sign in with the admin key. It shows, for the last hour, day, week or 30 days, and for
+one team or all:
+
+- requests, cache hit rate, failures, rejections (such as rate limits), tokens, and model response times
+- requests over time, split into answered by a model and from the cache
+- requests not answered over time, and response times (median and 95th percentile)
+- totals by model and by team, and the latest 50 requests
+
+Response times only count answers from a model, so cache hits don't make them look faster. It refreshes every 30
+seconds. The key is kept until the browser tab is closed. The figures come from `GET /admin/stats?hours=24&teamId=1`.
+
 ## Create an API key
 
 Every call to `/v1/chat` needs an API key, and keys are created with the admin key from `.env`:
@@ -35,6 +52,7 @@ $key.secret                        # shown only this once, so save it
 | `PUT /admin/keys/{id}/limit` | Set the key's rate limit, such as `{"requestsPerMinute": 120, "burst": 20}`. `{}` restores the default |
 | `DELETE /admin/keys/{id}` | Revoke a key |
 | `GET /admin/requests` | Request log, newest first. Filters: `teamId`, `userId`, `keyId`, `day` (UTC), `limit` |
+| `GET /admin/stats` | Figures for the dashboard. `hours` (1 to 720, default 24), `teamId` |
 
 The log holds models, tokens, attempts, status and latency, but never prompts or answers.
 

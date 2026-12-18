@@ -13,6 +13,8 @@ import org.example.llmgateway.auth.ApiKeyService;
 import org.example.llmgateway.auth.ApiKeyService.CreatedKey;
 import org.example.llmgateway.auth.NotFoundException;
 import org.example.llmgateway.auth.Team;
+import org.example.llmgateway.dashboard.Stats;
+import org.example.llmgateway.dashboard.StatsRepository;
 import org.example.llmgateway.auth.User;
 import org.example.llmgateway.requestlog.LogEntry;
 import org.example.llmgateway.requestlog.RequestLogRepository;
@@ -35,6 +37,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminController {
 
     private static final int MAX_LOG_ENTRIES = 500;
+    private static final int MAX_STATS_HOURS = 30 * 24;
 
     public record NewTeam(@NotBlank @Size(max = 100) String name) {
     }
@@ -53,11 +56,14 @@ public class AdminController {
     private final AccountRepository accounts;
     private final ApiKeyService keys;
     private final RequestLogRepository requestLog;
+    private final StatsRepository stats;
 
-    public AdminController(AccountRepository accounts, ApiKeyService keys, RequestLogRepository requestLog) {
+    public AdminController(AccountRepository accounts, ApiKeyService keys, RequestLogRepository requestLog,
+                           StatsRepository stats) {
         this.accounts = accounts;
         this.keys = keys;
         this.requestLog = requestLog;
+        this.stats = stats;
     }
 
     @PostMapping("/teams")
@@ -123,6 +129,12 @@ public class AdminController {
                                    @RequestParam(required = false) LocalDate day,
                                    @RequestParam(defaultValue = "100") int limit) {
         return requestLog.find(new Filter(teamId, userId, keyId, day), Math.clamp(limit, 1, MAX_LOG_ENTRIES));
+    }
+
+    /** Figures for the dashboard over the last {@code hours}, at most 30 days, for one team or all. */
+    @GetMapping("/stats")
+    public Stats stats(@RequestParam(defaultValue = "24") int hours, @RequestParam(required = false) Long teamId) {
+        return stats.stats(Math.clamp(hours, 1, MAX_STATS_HOURS), teamId);
     }
 
     private void requireTeam(long teamId) {

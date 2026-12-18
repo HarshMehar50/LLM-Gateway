@@ -12,7 +12,7 @@ Each stage ends with something you can run, plus tests. A stage starts only when
 | 5 | Exact cache | done |
 | 6 | Semantic cache | dropped |
 | 7 | Smart routing | done |
-| 8 | Dashboard | |
+| 8 | Dashboard | done |
 
 ## Request flow once everything is in place
 
@@ -109,7 +109,8 @@ taken up again, the promising way is to find a candidate with embeddings and hav
 ### 8. Dashboard
 - A page served by the gateway: requests, tokens, latency percentiles, cache hit rate and errors, by team, model and time.
 - A table of recent requests.
-- A Dockerfile for the gateway, so `docker compose up` runs everything.
+- A Dockerfile for the gateway; `docker compose --profile app up` runs everything. A profile, so running the
+  gateway from the IDE alongside the containers keeps working.
 
 ## Not planned
 - Cost tracking and budgets: left out for now. Token counts are logged, so costs can be added later.
