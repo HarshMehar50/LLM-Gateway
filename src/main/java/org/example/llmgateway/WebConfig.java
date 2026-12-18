@@ -6,6 +6,7 @@ import org.example.llmgateway.limit.RateLimitInterceptor;
 import org.example.llmgateway.requestlog.RequestLogInterceptor;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration
@@ -22,6 +23,12 @@ public class WebConfig implements WebMvcConfigurer {
         this.admin = admin;
         this.requestLog = requestLog;
         this.rateLimit = rateLimit;
+    }
+
+    @Override
+    public void addViewControllers(ViewControllerRegistry registry) {
+        registry.addRedirectViewController("/", "/dashboard.html");
+        registry.addRedirectViewController("/dashboard", "/dashboard.html");
     }
 
     /** Interceptors run in this order, so only authenticated requests are logged, and rate limited ones are too. */
