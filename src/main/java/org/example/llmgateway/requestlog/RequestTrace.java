@@ -14,6 +14,7 @@ public class RequestTrace {
     private final long startNanos = System.nanoTime();
 
     String requestedModel;
+    String routing;
     String answeredModel;
     String provider;
     String providerModel;
@@ -24,8 +25,10 @@ public class RequestTrace {
     String error;
     String cacheResult;
 
-    public void requested(String model) {
+    /** @param routing the choice of smart routing, or null if the caller named the model */
+    public void requested(String model, String routing) {
         requestedModel = model;
+        this.routing = routing;
     }
 
     public void answered(Reply reply) {

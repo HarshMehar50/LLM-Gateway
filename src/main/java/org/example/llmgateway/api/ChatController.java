@@ -8,6 +8,8 @@ import org.example.llmgateway.provider.ModelCatalog.Target;
 import org.example.llmgateway.provider.ProviderResponse;
 import org.example.llmgateway.requestlog.RequestTrace;
 import org.example.llmgateway.resilience.ChatFailedException;
+import org.example.llmgateway.routing.PromptRouter;
+import org.example.llmgateway.routing.PromptRouter.Route;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -16,9 +18,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class ChatController {
 
+    private final PromptRouter router;
     private final CachingChatService chatService;
 
-    public ChatController(CachingChatService chatService) {
+    public ChatController(PromptRouter router, CachingChatService chatService) {
+        this.router = router;
         this.chatService = chatService;
     }
 
@@ -26,10 +30,11 @@ public class ChatController {
     public ChatResponse chat(@Valid @RequestBody ChatRequest request,
                              @RequestAttribute(Caller.ATTRIBUTE) Caller caller,
                              @RequestAttribute(RequestTrace.ATTRIBUTE) RequestTrace trace) {
-        trace.requested(request.model());
+        Route route = router.route(request.model(), request.messages());
+        trace.requested(request.model(), route.reason());
         Reply reply;
         try {
-            reply = chatService.chat(caller.teamId(), request.model(), request.messages(), request.maxTokens(),
+            reply = chatService.chat(caller.teamId(), route.model(), request.messages(), request.maxTokens(),
                     !Boolean.FALSE.equals(request.cache()));
         } catch (ChatFailedException e) {
             trace.failed(e);

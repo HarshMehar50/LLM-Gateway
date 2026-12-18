@@ -13,7 +13,7 @@ import org.example.llmgateway.provider.Message;
 import org.example.llmgateway.provider.Role;
 
 /**
- * @param model     a name from the gateway's model catalogue
+ * @param model     a name from the gateway's model catalogue, or "auto" to let the gateway choose
  * @param maxTokens output token limit including hidden reasoning, or null for the provider's default
  * @param cache     false to get a fresh answer that is not saved either; null means true
  */

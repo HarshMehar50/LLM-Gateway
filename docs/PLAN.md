@@ -10,8 +10,8 @@ Each stage ends with something you can run, plus tests. A stage starts only when
 | 3 | API keys and request log | done |
 | 4 | Rate limits | done |
 | 5 | Exact cache | done |
-| 6 | Semantic cache | |
-| 7 | Smart routing | |
+| 6 | Semantic cache | dropped |
+| 7 | Smart routing | done |
 | 8 | Dashboard | |
 
 ## Request flow once everything is in place
@@ -20,10 +20,10 @@ Each stage ends with something you can run, plus tests. A stage starts only when
 POST /v1/chat
   -> authenticate API key            (3)
   -> rate limit                      (4)
-  -> exact cache, semantic cache     (5, 6)  hit: log it and return
+  -> exact cache                     (5)     hit: log it and return
   -> choose a model                  (7)
   -> call provider, retry, fall back (1, 2)
-  -> fill the caches                 (5, 6)
+  -> fill the cache                  (5)
   -> log the request                 (3)     shown on the dashboard (8)
 ```
 
@@ -34,9 +34,8 @@ Cache hits count towards the rate limit.
 | Concern | Choice | Why |
 |---|---|---|
 | Runtime | Java 21, Spring Boot 4.2, Spring MVC | Virtual threads handle slow provider calls with plain blocking code |
-| Cache, counters, vectors | Redis 8 | Token buckets, exact cache and vector search in one service |
+| Cache, counters | Redis 8 | Token buckets and the exact cache in one service |
 | Keys, request log | Postgres 17, Flyway, `JdbcClient` | Durable, and good at the dashboard's aggregations |
-| Embeddings | all-MiniLM-L6-v2, in process | No key, no cost per lookup, no extra network call |
 | OpenAI | `RestClient` on the chat completions format | The same adapter can serve other OpenAI-compatible APIs by changing the base URL |
 | Tests | JUnit, Testcontainers, mock provider | No provider keys or spending needed |
 
@@ -86,21 +85,25 @@ Real fallback is between OpenAI models. It does not cover an OpenAI-wide outage;
 
 Entries are per team, so one team's answers never reach another.
 
-### 6. Semantic cache
-- Embed the last user message and run a vector search in Redis, filtered by team, model and system prompt.
-- Return the cached answer above a similarity threshold.
-- Single-turn requests only: "What about the second one?" means something different in every conversation.
-- A small set of matching and non-matching prompt pairs to tune the threshold.
-- **Done when** the two refund questions match and "How do I cancel a refund?" does not.
+### 6. Semantic cache (dropped)
+Matching questions that mean the same thing was measured before building it, on the 90 pairs in
+[semantic-pairs.tsv](semantic-pairs.tsv): 40 with the same meaning, and 50 that look alike but differ.
 
-Watch for: negations and changed numbers or names score as very similar. A wrong hit is worse than a miss.
-Measured during setup against "What's your refund policy?": "How do refunds work?" scores 0.72 and "How do I cancel a
-refund?" 0.66. That gap is narrow, so this stage may need a stronger embedding model or a second check on each match.
+| Approach | Right matches of 40 | Wrong matches of 50 |
+|---|---|---|
+| Embeddings (MiniLM), cutoff 0.7 | 32 | 39 |
+| Embeddings (MiniLM), cutoff 0.9 | 15 | 16 |
+| Duplicate-question model (`cross-encoder/quora-roberta-base`), cutoff 0.7 | 21 | 5 |
+| The same, plus rules for numbers and word order made after seeing the mistakes | 21 | 2 |
+
+The models judge shared words more than meaning, so no cutoff gives useful savings without wrong answers. If this is
+taken up again, the promising way is to find a candidate with embeddings and have a cheap model confirm it.
 
 ### 7. Smart routing
 - `model: "auto"` picks a cheap or a powerful tier; naming a model always wins.
 - Starts with rules: length, code, maths, reasoning words, conversation depth.
 - The decision and its reason are logged.
+- Labelled prompts are in `src/test/resources/routing-prompts.tsv`; add real ones that were routed badly.
 - **Done when** a labelled set of easy and hard prompts routes with an accuracy we have measured.
 
 ### 8. Dashboard

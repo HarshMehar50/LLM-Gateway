@@ -36,6 +36,10 @@ public class ModelCatalog {
         }));
     }
 
+    public boolean contains(String name) {
+        return targets.containsKey(name);
+    }
+
     public Target resolve(String name) {
         Target target = targets.get(name);
         if (target == null) {
