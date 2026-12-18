@@ -1,6 +1,7 @@
 package org.example.llmgateway.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.util.Map;
 import java.util.UUID;
@@ -8,6 +9,9 @@ import org.example.llmgateway.StubOpenAi;
 import org.example.llmgateway.TestInfrastructure;
 import org.example.llmgateway.auth.AccountRepository;
 import org.example.llmgateway.auth.ApiKeyService;
+import org.example.llmgateway.requestlog.LogEntry;
+import org.example.llmgateway.requestlog.RequestLogRepository;
+import org.example.llmgateway.requestlog.RequestLogRepository.Filter;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,6 +41,10 @@ class ChatApiTest {
     @Autowired
     private MockMvcTester mvc;
 
+    @Autowired
+    private RequestLogRepository requestLog;
+
+    private long teamId;
     private String apiKey;
 
     @DynamicPropertySource
@@ -47,7 +55,8 @@ class ChatApiTest {
 
     @BeforeEach
     void createKey(@Autowired AccountRepository accounts, @Autowired ApiKeyService keys) {
-        apiKey = keys.create(accounts.createTeam("chat-" + UUID.randomUUID()).id(), null, "test").secret();
+        teamId = accounts.createTeam("chat-" + UUID.randomUUID()).id();
+        apiKey = keys.create(teamId, null, "test").secret();
     }
 
     @BeforeEach
@@ -73,6 +82,25 @@ class ChatApiTest {
                 {"model": "fast", "provider": "openai", "providerModel": "gpt-6-luna",
                  "content": "Paris", "finishReason": "stop", "usage": {"inputTokens": 12, "outputTokens": 3},
                  "cache": "miss"}""");
+    }
+
+    @Test
+    void autoChoosesTheModelByDifficulty() {
+        String request = """
+                {"model": "%s", "messages": [{"role": "user", "content": "%s"}]}""";
+        String easy = "Capital of France?";
+
+        assertThat(post(request.formatted("auto", easy))).hasStatusOk().bodyJson()
+                .isLenientlyEqualTo("{\"model\": \"fast\", \"cache\": \"miss\"}");
+        assertThat(post(request.formatted("auto", "Prove that the square root of 2 is irrational"))).bodyJson()
+                .extractingPath("$.model").isEqualTo("powerful");
+        // Routing comes before the cache, so it finds the answer whichever way the model was chosen.
+        assertThat(post(request.formatted("fast", easy))).bodyJson().extractingPath("$.cache").isEqualTo("exact");
+
+        assertThat(requestLog.find(new Filter(teamId, null, null, null), 10))
+                .extracting(LogEntry::requestedModel, LogEntry::routing)
+                .containsExactly(tuple("fast", null), tuple("auto", "powerful: reasoning"),
+                        tuple("auto", "fast: nothing hard found"));
     }
 
     @Test

@@ -2,7 +2,7 @@ name: llm-gateway
 
 services:
   redis:
-    image: redis:8-alpine # Redis 8 bundles the query engine (vector search); 7 does not
+    image: redis:8-alpine
     ports:
       - "127.0.0.1:${REDIS_PORT:-6380}:6379"
     volumes:

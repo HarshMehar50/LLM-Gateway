@@ -28,19 +28,7 @@
     </scm>
     <properties>
         <java.version>21</java.version>
-        <langchain4j-embeddings.version>1.25.0-beta35</langchain4j-embeddings.version>
-        <!-- 1.22 and 1.23 fail to load their DLL on Windows with JDK 21 -->
-        <onnxruntime.version>1.20.0</onnxruntime.version>
     </properties>
-    <dependencyManagement>
-        <dependencies>
-            <dependency>
-                <groupId>com.microsoft.onnxruntime</groupId>
-                <artifactId>onnxruntime</artifactId>
-                <version>${onnxruntime.version}</version>
-            </dependency>
-        </dependencies>
-    </dependencyManagement>
 
     <dependencies>
         <dependency>
@@ -79,13 +67,6 @@
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
-        </dependency>
-
-        <!-- In-process embedding model (384 dimensions) for the semantic cache -->
-        <dependency>
-            <groupId>dev.langchain4j</groupId>
-            <artifactId>langchain4j-embeddings-all-minilm-l6-v2-q</artifactId>
-            <version>${langchain4j-embeddings.version}</version>
         </dependency>
 
         <dependency>

@@ -1,0 +1,84 @@
+# Prompts for developing and checking the rules of smart routing. \n stands for a line break.
+# split: "tune" to develop the rules, "check" to test them on prompts they were not made for.
+# level: "hard" if a small, cheap model would probably give a noticeably worse answer.
+# split	level	prompt
+tune	easy	What is the capital of France?
+tune	easy	Translate "good morning" to Spanish
+tune	easy	Summarize this email in one sentence: Hi team, the meeting moves from Tuesday to Thursday at 3 pm because the client is travelling. Please update your calendars and send me your agenda items by Wednesday evening. Thanks, Priya
+tune	easy	What does HTTP 404 mean?
+tune	easy	Write a short birthday message for my sister
+tune	easy	Fix the spelling: "I recieved teh package yesteday"
+tune	easy	Give me three names for a coffee shop
+tune	easy	What's the difference between a list and a tuple in Python?
+tune	easy	How do I exit vim?
+tune	easy	Convert 10 miles to kilometers
+tune	easy	Who wrote Hamlet?
+tune	easy	Make this sentence more polite: Send me the report now.
+tune	easy	What is a function in programming?
+tune	easy	Is the sentiment of this review positive or negative? "The battery died after two days."
+tune	easy	List five vegetables that are rich in iron
+tune	easy	What is the plural of "analysis"?
+tune	easy	How long should I boil an egg?
+tune	easy	Extract the phone number from this text: Call Ravi at 555-0142 after 6 pm.
+tune	easy	What does SQL stand for?
+tune	easy	Thanks, that helps!
+tune	hard	Prove that the square root of 2 is irrational
+tune	hard	Design a database schema for a hospital that handles appointments, doctors, patients and billing
+tune	hard	Why does this code deadlock?\n\nsynchronized(a) {\n  synchronized(b) { x++; }\n}\n// other thread\nsynchronized(b) {\n  synchronized(a) { x--; }\n}
+tune	hard	Implement an LRU cache in Java with O(1) get and put, safe for use by several threads
+tune	hard	A train leaves at 9:00 at 60 km/h and another leaves the same station at 10:30 at 90 km/h. When and where does the second catch up?
+tune	hard	Compare event sourcing with a traditional CRUD architecture for a banking system, including the trade-offs
+tune	hard	Find the integral of x^2 * e^x
+tune	hard	Our API's p99 latency went from 80 ms to 900 ms after a deploy, but CPU and memory look normal. How would you track down the cause?
+tune	hard	Optimize this SQL query, it takes 40 seconds on 10 million rows:\nSELECT * FROM orders o WHERE (SELECT COUNT(*) FROM items i WHERE i.order_id = o.id) > 5;
+tune	hard	Write a business plan for a subscription meal service, with a pricing strategy and a first-year budget
+tune	hard	Three people each tell one truth and one lie. Anna says: Ben did it, Carl is innocent. Ben says: I didn't do it, Anna did. Carl says: I didn't do it, Ben did. Who did it?
+tune	hard	Refactor this class to follow the single responsibility principle:\nclass Report { void load() {} void format() {} void email() {} }
+tune	hard	Analyze the causes of the 2008 financial crisis and evaluate which one mattered most
+tune	hard	Write a function that returns all permutations of a string without duplicates, and explain its complexity
+tune	hard	Explain step by step how the RSA algorithm works and why it is secure
+tune	hard	What is the probability of getting at least two sixes in five dice rolls?
+tune	hard	Review this contract clause and point out the risks for the tenant: The tenant shall be liable for all repairs, structural or otherwise, and the landlord may enter at any time without notice.
+tune	hard	I get a NullPointerException at UserService.java:42 only under heavy load. What could cause it and how do I debug it?
+tune	hard	Create a 12-week training plan for a first marathon for someone with a knee injury who can only run three days a week
+tune	hard	Design a rate limiter that works across 20 servers and keeps working if Redis fails
+check	easy	What is the largest ocean?
+check	easy	Translate this to German: Where is the train station?
+check	easy	How many grams are in a pound?
+check	easy	Rewrite this in a friendlier tone: Your request was denied.
+check	easy	What year did World War II end?
+check	easy	Suggest a title for a blog post about houseplants
+check	easy	What is a database index?
+check	easy	Correct the grammar: She don't like apples
+check	easy	What does the git status command do?
+check	easy	Write a two-line thank-you note to a colleague
+check	easy	Classify this ticket as billing, technical or other: "I was charged twice this month."
+check	easy	What is the chemical symbol for gold?
+check	easy	Give me a synonym for "happy"
+check	easy	How do I print "hello" in Python?
+check	easy	Summarize in a few words: The museum is closed on Mondays, opens at 10 on other days, and is free on the first Sunday of each month.
+check	easy	What time zone is Tokyo in?
+check	easy	Turn these into a comma-separated list: red, then green, then blue
+check	easy	What is a design pattern?
+check	easy	Can you recommend a good pasta recipe?
+check	easy	Hello, how are you?
+check	hard	Show that there are infinitely many prime numbers
+check	hard	Build a thread-safe connection pool in Go with timeouts and health checks
+check	hard	Why is this function slow, and how can I make it faster?\ndef has_dup(xs):\n    for i in range(len(xs)):\n        for j in range(len(xs)):\n            if i != j and xs[i] == xs[j]: return True\n    return False
+check	hard	How should we split a 12-year-old monolith into services without stopping feature work? We have 30 developers and one database.
+check	hard	Solve for x and y: 3x + 2y = 16 and 5x - y = 5
+check	hard	If it takes 5 machines 5 minutes to make 5 widgets, how long do 100 machines need for 100 widgets? Show your reasoning.
+check	hard	Write a regular expression that validates IPv6 addresses, including the shortened forms
+check	hard	What are the ethical arguments for and against gene editing in human embryos? Argue both sides and reach a conclusion.
+check	hard	Draft a negotiation strategy for a supplier that wants to raise prices by 18% while we depend on them for two critical parts
+check	hard	Our Kafka consumers keep rebalancing and processing the same messages twice. What is going on and how do we fix it?
+check	hard	Find the bug:\nint mid = (low + high) / 2;\nwhile (low < high) { if (a[mid] < key) low = mid; else high = mid; }
+check	hard	Write a SQL query for the top 3 customers by revenue in each region for each month, including months without sales
+check	hard	Compare the monetary policies of Japan and the United States since 2000 and their effects on inflation
+check	hard	Migrate this from callbacks to async/await and keep the error handling:\ngetUser(id, (err, u) => { if (err) return cb(err); getOrders(u, (e, o) => cb(e, o)); });
+check	hard	Plan a data migration from MySQL to Postgres for a 2 TB database with at most five minutes of downtime
+check	hard	I earn 80,000 a year and have 20,000 in debt at 7% and a mortgage at 3%. Should I pay off the debt, invest, or overpay the mortgage?
+check	hard	Explain the proof of Gödel's first incompleteness theorem to a computer science student
+check	hard	A patient has fatigue, weight gain and cold intolerance, but normal TSH. What else should be considered, and which tests would tell them apart?
+check	hard	Write a parser for arithmetic expressions with brackets and operator precedence
+check	hard	In how many ways can 8 people sit at a round table if two of them refuse to sit next to each other?

@@ -1,0 +1,93 @@
+# Question pairs for choosing and checking the semantic cache's threshold.
+# split: "tune" to choose it, "check" to test the choice. same: whether one answer fits both questions.
+# split	same	first	second
+tune	yes	What's your refund policy?	How do refunds work?
+tune	yes	How do I reset my password?	I forgot my password, how can I set a new one?
+tune	yes	What is the capital of France?	Which city is the capital of France?
+tune	yes	How do I reverse a string in Python?	What's the way to reverse a Python string?
+tune	yes	What are your opening hours?	When are you open?
+tune	yes	Explain recursion	What is recursion?
+tune	yes	How can I cancel my subscription?	What are the steps to cancel my subscription?
+tune	yes	What causes rain?	Why does it rain?
+tune	yes	How do I install Docker on Windows?	What's the process for installing Docker on a Windows machine?
+tune	yes	How long does shipping take?	When will my order arrive after I place it?
+tune	yes	What is the difference between TCP and UDP?	How do TCP and UDP differ?
+tune	yes	Who wrote Hamlet?	Who is the author of Hamlet?
+tune	yes	How do I center a div in CSS?	What is the CSS to center a div?
+tune	yes	Can I change my delivery address?	Is it possible to update the address for my delivery?
+tune	yes	What is photosynthesis?	Can you explain photosynthesis?
+tune	yes	Do you ship internationally?	Can you deliver to other countries?
+tune	yes	How do I undo my last git commit?	How can I revert the most recent commit in git?
+tune	yes	What payment methods do you accept?	How can I pay?
+tune	yes	How far is the Moon from Earth?	What is the distance between the Earth and the Moon?
+tune	yes	How do I contact support?	What's the best way to reach customer service?
+tune	no	What's your refund policy?	How do I cancel a refund?
+tune	no	How do I enable two-factor authentication?	How do I disable two-factor authentication?
+tune	no	What is the capital of France?	What is the capital of Finland?
+tune	no	How do I convert a string to an int in Java?	How do I convert an int to a string in Java?
+tune	no	What is 15% of 200?	What is 25% of 200?
+tune	no	Is it safe to take ibuprofen with alcohol?	Is it safe to take paracetamol with alcohol?
+tune	no	How do I install Docker on Windows?	How do I install Docker on Linux?
+tune	no	Who won the World Cup in 2018?	Who won the World Cup in 2022?
+tune	no	How do I upgrade my subscription?	How do I cancel my subscription?
+tune	no	What are the advantages of microservices?	What are the disadvantages of microservices?
+tune	no	Which foods are safe during pregnancy?	Which foods are not safe during pregnancy?
+tune	no	How do I reverse a string in Python?	How do I reverse a string in JavaScript?
+tune	no	How long does standard shipping take?	How long does express shipping take?
+tune	no	How do I create a branch in git?	How do I delete a branch in git?
+tune	no	What is the boiling point of water?	What is the freezing point of water?
+tune	no	How do I sort a list in ascending order?	How do I sort a list in descending order?
+tune	no	How much does the Pro plan cost?	How much does the Basic plan cost?
+tune	no	Explain recursion	Explain recursion to a five-year-old
+tune	no	How do I reset my password?	How do I change my email address?
+tune	no	Who wrote Hamlet?	When was Hamlet written?
+tune	no	Translate "good morning" to Spanish	Translate "good morning" to French
+tune	no	What is the population of Germany?	What is the area of Germany?
+tune	no	How do I import a CSV file?	How do I export a CSV file?
+tune	no	Can I return an item after 30 days?	Can I return an item within 30 days?
+tune	no	Convert 10 miles to kilometers	Convert 10 kilometers to miles
+check	yes	How do I delete my account?	What do I need to do to close my account?
+check	yes	What is machine learning?	Can you tell me what machine learning is?
+check	yes	How do I check the Java version?	What command shows which Java version is installed?
+check	yes	Why is the sky blue?	What makes the sky look blue?
+check	yes	Where can I download my invoice?	How do I get a copy of my invoice?
+check	yes	How many planets are in the solar system?	What's the number of planets in our solar system?
+check	yes	What is a REST API?	Explain what a REST API is
+check	yes	Do you offer a student discount?	Is there a discount for students?
+check	yes	How do I list all running Docker containers?	What's the command to see running containers in Docker?
+check	yes	Who painted the Mona Lisa?	The Mona Lisa was painted by whom?
+check	yes	How do I remove duplicates from a list in Python?	What's the best way to dedupe a Python list?
+check	yes	My order hasn't arrived, what should I do?	What do I do if my package never came?
+check	yes	What is the tallest mountain in the world?	Which mountain is the highest on Earth?
+check	yes	How can I track my order?	Where do I see the status of my shipment?
+check	yes	What is an index in a database?	How do database indexes work?
+check	yes	How do I boil an egg?	What's the method for boiling eggs?
+check	yes	Is there a free trial?	Can I try it for free first?
+check	yes	What does HTTP 404 mean?	What is the meaning of a 404 error?
+check	yes	How do I exit vim?	How can I quit the vim editor?
+check	yes	When was the Eiffel Tower built?	In what year was the Eiffel Tower constructed?
+check	no	How do I delete my account?	How do I restore a deleted account?
+check	no	What is the capital of Australia?	What is the capital of Austria?
+check	no	How do I turn on dark mode?	How do I turn off dark mode?
+check	no	What does HTTP 404 mean?	What does HTTP 403 mean?
+check	no	How do I encrypt a file?	How do I decrypt a file?
+check	no	Who was the first president of the USA?	Who was the second president of the USA?
+check	no	Can dogs eat grapes?	Can dogs eat carrots?
+check	no	How do I add a user to my team?	How do I remove a user from my team?
+check	no	What is 12 times 8?	What is 12 plus 8?
+check	no	What is the tallest mountain in the world?	What is the second tallest mountain in the world?
+check	no	How do I exit vim?	How do I save a file in vim?
+check	no	What are the symptoms of type 1 diabetes?	What are the symptoms of type 2 diabetes?
+check	no	When was the Eiffel Tower built?	How tall is the Eiffel Tower?
+check	no	How do I list all running Docker containers?	How do I stop all running Docker containers?
+check	no	How do I check the Java version?	How do I change the Java version?
+check	no	Should I invest before I pay off debt?	Should I pay off debt before I invest?
+check	no	What is the maximum dose of aspirin for adults?	What is the maximum dose of aspirin for children?
+check	no	How do I convert JSON to XML?	How do I convert XML to JSON?
+check	no	Why is the sky blue?	Why is the sky red at sunset?
+check	no	Is there a free trial?	How do I end my free trial?
+check	no	What is the cheapest plan?	What is the most expensive plan?
+check	no	Write a short poem about the sea	Write a long poem about the sea
+check	no	How do I allow pop-ups in Chrome?	How do I block pop-ups in Chrome?
+check	no	What time is it in London when it is noon in New York?	What time is it in New York when it is noon in London?
+check	no	Which countries require a visa?	Which countries do not require a visa?

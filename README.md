@@ -47,13 +47,25 @@ Invoke-RestMethod http://localhost:8088/v1/chat -Method Post -Headers @{ Authori
 
 | Request field | |
 |---|---|
-| `model` | `fast`, `balanced`, `powerful` (OpenAI) or `mock`. Defined in `application.yml` |
+| `model` | `fast`, `balanced`, `powerful` (OpenAI), `mock`, or `auto` to let the gateway choose. Defined in `application.yml` |
 | `messages` | `role` is `system`, `user` or `assistant`; the last one must be from `user` |
 | `cache` | Optional. `false` gives a fresh answer, which is not saved either |
 | `maxTokens` | Optional. Includes hidden reasoning tokens, so a low limit can leave `content` empty |
 
 `finishReason` in the response is `stop`, `length` (cut off by the limit), `refusal` or `other`. Errors are
 `application/problem+json` with an explanation in `detail`.
+
+### Smart routing
+
+With `model = "auto"`, easy prompts go to `fast` and hard ones to `powerful`. Rules look at the wording: code, maths,
+debugging, design, analysis, several constraints, or a lot of text make a prompt hard. Follow-ups to a hard message stay
+on `powerful`. `model` in the response says what was chosen, and `routing` in the request log says why.
+
+The rules judge 78 of 80 labelled prompts correctly (39 of 40 they were written with, 39 of 40 held back). Casually
+worded prompts do much worse: of 12 tried in the running gateway, about 6 were routed well. The usual mistake is a hard
+question in everyday words, such as "can you make my react page load faster", going to `fast`. The rules know English
+only, so prompts in other languages mostly go to `fast` too. Name a model when the quality of the answer matters. Both
+models are under `gateway.routing` in `application.yml`.
 
 ### Cache
 

@@ -43,6 +43,9 @@ gateway:
     burst: 10 # at once, after a quiet period
   cache:
     ttl: 1h # how long an answer is kept
+  routing: # what the model name "auto" stands for
+    easy-model: fast
+    hard-model: powerful
   # Names that apps use. Change what is behind a name here, without touching the apps.
   models:
     fast:
