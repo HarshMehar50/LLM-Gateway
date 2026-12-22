@@ -5,7 +5,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
-/** Lets only requests with a valid API key through, before their body is read. */
+// Lets only requests with a valid API key through, before their body is read.
 @Component
 public class ApiKeyInterceptor implements HandlerInterceptor {
 

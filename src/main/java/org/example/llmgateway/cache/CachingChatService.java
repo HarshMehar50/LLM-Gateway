@@ -12,7 +12,7 @@ import org.example.llmgateway.resilience.ResilientChatService;
 import org.example.llmgateway.resilience.ResilientChatService.Answer;
 import org.springframework.stereotype.Service;
 
-/** Answers from the cache where possible, and calls a model otherwise. */
+// Answers from the cache where possible, and calls a model otherwise.
 @Service
 public class CachingChatService {
 
@@ -53,9 +53,9 @@ public class CachingChatService {
         return new Reply(answer, CacheResult.MISS);
     }
 
-    /**
-     * Only complete answers are kept, not refusals or truncated ones. Answers of a fallback model aren't kept either,
-     * or they would go on replacing those of the requested model after it has recovered.
+    /*
+      Only complete answers are kept, not refusals or truncated ones. Answers of a fallback model aren't kept either,
+      or they would go on replacing those of the requested model after it has recovered.
      */
     private static boolean isWorthKeeping(Answer answer, Target requested) {
         return answer.response().finishReason() == FinishReason.STOP

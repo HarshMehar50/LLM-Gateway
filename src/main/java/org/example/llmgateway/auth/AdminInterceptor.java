@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.HandlerInterceptor;
 
-/** Lets only requests with the admin key through. */
+// Lets only requests with the admin key through.
 @Component
 public class AdminInterceptor implements HandlerInterceptor {
 

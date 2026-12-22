@@ -32,7 +32,6 @@ public class MockProvider implements ChatProvider {
         return new ProviderResponse(reply, FinishReason.STOP, new Usage(inputTokens, countWords(reply)));
     }
 
-    /** Words stand in for tokens here. */
     private static long countWords(String text) {
         return text.strip().split("\\s+").length;
     }

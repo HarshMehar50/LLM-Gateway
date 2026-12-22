@@ -19,9 +19,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-/**
- * Answers a chat request despite provider failures: retries the requested model, then works through its fallbacks.
- * If everything fails, the caller gets the error of the model they asked for.
+/*
+  Answers a chat request despite provider failures: retries the requested model, then works through its fallbacks.
+  If everything fails, the caller gets the error of the model they asked for.
  */
 @Service
 public class ResilientChatService {
@@ -33,7 +33,6 @@ public class ResilientChatService {
     public record Answer(Target target, ProviderResponse response, int attempts) {
     }
 
-    /** One caller's request on its way through the models. */
     private static class Call {
 
         private final List<Message> messages;
@@ -48,7 +47,6 @@ public class ResilientChatService {
         }
     }
 
-    /** With less time than this left, an attempt is not worth starting. */
     private static final Duration SHORTEST_ATTEMPT = Duration.ofSeconds(1);
 
     private static final Logger log = LoggerFactory.getLogger(ResilientChatService.class);
@@ -145,7 +143,6 @@ public class ResilientChatService {
         throw failure;
     }
 
-    /** Returns false, without waiting, if the retry would come too late to be useful. */
     private boolean waitBeforeRetry(int attempt, ProviderException failure, Call call) {
         Duration wait = backoff(attempt - 1);
         Duration requested = failure.retryAfter().orElse(Duration.ZERO);
@@ -167,7 +164,6 @@ public class ResilientChatService {
         }
     }
 
-    /** Doubles with each retry. The random half keeps many callers from retrying at the same moment. */
     private Duration backoff(int retry) {
         long full = Math.min(properties.maxBackoff().toMillis(),
                 properties.initialBackoff().toMillis() << Math.min(retry - 1, 20));

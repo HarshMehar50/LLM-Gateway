@@ -31,7 +31,6 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addRedirectViewController("/dashboard", "/dashboard.html");
     }
 
-    /** Interceptors run in this order, so only authenticated requests are logged, and rate limited ones are too. */
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(admin).addPathPatterns("/admin/**");

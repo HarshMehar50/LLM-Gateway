@@ -6,7 +6,7 @@ import org.example.llmgateway.auth.Caller;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
-/** Turns away requests of API keys that are over their limit. */
+// Turns away requests of API keys that are over their limit.
 @Component
 public class RateLimitInterceptor implements HandlerInterceptor {
 
