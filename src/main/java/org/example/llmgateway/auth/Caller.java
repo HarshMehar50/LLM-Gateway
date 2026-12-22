@@ -9,6 +9,6 @@ package org.example.llmgateway.auth;
  */
 public record Caller(long keyId, long teamId, Long userId, Integer requestsPerMinute, Integer burst) {
 
-    /** Request attribute that holds the caller on authenticated requests. */
+    // Request attribute that holds the caller on authenticated requests.
     public static final String ATTRIBUTE = "gateway.caller";
 }

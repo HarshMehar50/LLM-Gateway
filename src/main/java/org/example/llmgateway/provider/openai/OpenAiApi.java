@@ -5,7 +5,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 
-/** The parts of OpenAI's chat completions format that the gateway uses. */
+// The parts of OpenAI's chat completions format that the gateway uses.
 final class OpenAiApi {
 
     private OpenAiApi() {

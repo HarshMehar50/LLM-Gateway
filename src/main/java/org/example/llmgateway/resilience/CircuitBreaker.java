@@ -4,9 +4,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
 
-/**
- * Blocks calls to a model after too many failures in a row. Once the open period is over, one call is let through as a
- * trial: success closes the circuit, failure keeps it open for another period.
+/*
+  Blocks calls to a model after too many failures in a row. Once the open period is over, one call is let through as a
+  trial: success closes the circuit, failure keeps it open for another period.
  */
 class CircuitBreaker {
 

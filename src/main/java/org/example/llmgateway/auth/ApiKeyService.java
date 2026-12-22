@@ -36,7 +36,7 @@ public class ApiKeyService {
                 .orElseThrow(() -> new UnauthorizedException("The API key is not valid"));
     }
 
-    /** A plain fast hash is enough because keys are long and random, unlike passwords. */
+    // A plain fast hash is enough because keys are long and random, unlike passwords.
     private static String hash(String secret) {
         return Hashing.sha256Hex(secret.getBytes(StandardCharsets.UTF_8));
     }

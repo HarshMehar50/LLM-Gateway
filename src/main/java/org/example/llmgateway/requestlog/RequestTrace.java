@@ -5,10 +5,9 @@ import org.example.llmgateway.provider.ProviderResponse;
 import org.example.llmgateway.resilience.ChatFailedException;
 import org.example.llmgateway.resilience.ResilientChatService.Answer;
 
-/** Collects what happens to one request while it is handled, to be logged at the end. */
+// Collects what happens to one request while it is handled, to be logged at the end.
 public class RequestTrace {
 
-    /** Request attribute that holds the trace. */
     public static final String ATTRIBUTE = "gateway.trace";
 
     private final long startNanos = System.nanoTime();

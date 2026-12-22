@@ -9,7 +9,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
-/** Logs every authenticated chat request once its response is known, including the rejected ones. */
+// Logs every authenticated chat request once its response is known, including the rejected ones.
 @Component
 public class RequestLogInterceptor implements HandlerInterceptor {
 

@@ -11,7 +11,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class RequestLogRepository {
 
-    /** Every field narrows the result; null means any. The day is in UTC. */
+    // Every field narrows the result; null means any. The day is in UTC.
     public record Filter(Long teamId, Long userId, Long keyId, LocalDate day) {
     }
 
@@ -33,7 +33,6 @@ public class RequestLogRepository {
                 .update();
     }
 
-    /** Newest first. */
     public List<LogEntry> find(Filter filter, int limit) {
         StringBuilder sql = new StringBuilder("""
                 select log.*, api_key.team_id, api_key.user_id

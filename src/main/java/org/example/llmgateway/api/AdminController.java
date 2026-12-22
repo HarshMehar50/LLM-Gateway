@@ -31,7 +31,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Manages teams, users and API keys, and reads the request log. Needs the admin key. */
+// Manages teams, users and API keys, and reads the request log. Needs the admin key.
 @RestController
 @RequestMapping("/admin")
 public class AdminController {
@@ -49,7 +49,7 @@ public class AdminController {
     public record NewKey(@NotBlank @Size(max = 100) String name, Long userId) {
     }
 
-    /** A value that is left out goes back to the gateway's default. */
+    // A value that is left out goes back to the gateway's default.
     public record NewLimit(@Min(1) @Max(1_000_000) Integer requestsPerMinute, @Min(1) @Max(1_000_000) Integer burst) {
     }
 
@@ -90,7 +90,7 @@ public class AdminController {
         return accounts.findUsers(teamId);
     }
 
-    /** The response is the only place where the key itself is ever shown. */
+    // The response is the only place where the key itself is ever shown.
     @PostMapping("/teams/{teamId}/keys")
     @ResponseStatus(HttpStatus.CREATED)
     public CreatedKey createKey(@PathVariable long teamId, @Valid @RequestBody NewKey key) {
@@ -131,7 +131,7 @@ public class AdminController {
         return requestLog.find(new Filter(teamId, userId, keyId, day), Math.clamp(limit, 1, MAX_LOG_ENTRIES));
     }
 
-    /** Figures for the dashboard over the last {@code hours}, at most 30 days, for one team or all. */
+    // Figures for the dashboard over the last {@code hours}, at most 30 days, for one team or all.
     @GetMapping("/stats")
     public Stats stats(@RequestParam(defaultValue = "24") int hours, @RequestParam(required = false) Long teamId) {
         return stats.stats(Math.clamp(hours, 1, MAX_STATS_HOURS), teamId);

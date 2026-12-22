@@ -2,7 +2,7 @@ package org.example.llmgateway.resilience;
 
 import org.example.llmgateway.provider.ProviderException;
 
-/** No model could answer. Carries the failure to report and how many provider calls were made. */
+// No model could answer. Carries the failure to report and how many provider calls were made.
 public class ChatFailedException extends RuntimeException {
 
     private final int attempts;

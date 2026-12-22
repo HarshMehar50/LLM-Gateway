@@ -12,13 +12,13 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Answers to identical requests, kept in Redis per team. If Redis fails, it behaves like an empty cache. */
+// Answers to identical requests, kept in Redis per team. If Redis fails, it behaves like an empty cache.
 @Component
 public class ExactCache {
 
     private static final Logger log = LoggerFactory.getLogger(ExactCache.class);
 
-    /** Everything that influences the answer. The provider's model ID is included because configuration can change it. */
+    // Everything that influences the answer. The provider's model ID is included because configuration can change it.
     private record Fingerprint(String model, String provider, String providerModel, List<Message> messages,
                                Integer maxTokens) {
     }

@@ -65,7 +65,7 @@ public class AccountRepository {
                 .param(keyHash).query(Caller.class).optional();
     }
 
-    /** Sets the key's rate limit; null means the gateway's default. Empty if there is no such key. */
+    // Sets the key's rate limit; null means the gateway's default. Empty if there is no such key.
     public Optional<ApiKey> updateLimit(long keyId, Integer requestsPerMinute, Integer burst) {
         return jdbc.sql("""
                         update api_key set requests_per_minute = :requestsPerMinute, burst = :burst
@@ -74,7 +74,7 @@ public class AccountRepository {
                 .query(ApiKey.class).optional();
     }
 
-    /** Returns false if there is no such key. Revoking a key twice keeps the first date. */
+    // Returns false if there is no such key. Revoking a key twice keeps the first date.
     public boolean revokeKey(long keyId) {
         return jdbc.sql("update api_key set revoked_at = coalesce(revoked_at, now()) where id = ?")
                 .param(keyId).update() == 1;

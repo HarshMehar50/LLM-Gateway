@@ -11,7 +11,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Component;
 
-/** A token bucket per API key, kept in Redis. */
+// A token bucket per API key, kept in Redis.
 @Component
 public class RateLimiter {
 

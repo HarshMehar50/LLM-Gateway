@@ -15,9 +15,9 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class StatsRepository {
 
-    /**
-     * The window's requests, with the team of their key. Every query below starts from it. There is no upper bound:
-     * nothing is newer than now, and the database's clock may be a little ahead of the gateway's.
+    /*
+      The window's requests, with the team of their key. Every query below starts from it. There is no upper bound:
+      nothing is newer than now, and the database's clock may be a little ahead of the gateway's.
      */
     private static final String WINDOW = """
             with window_log as (
@@ -129,7 +129,7 @@ public class StatsRepository {
         return jdbc.sql(sql).param("from", from).param("to", to).param("teamId", teamId);
     }
 
-    /** The conditions name columns that, in the bucket query, need the log's alias. */
+    // The conditions name columns that, in the bucket query, need the log's alias.
     private static String qualified(String condition) {
         return condition.replace("status", "log.status").replace("cache_result", "log.cache_result");
     }

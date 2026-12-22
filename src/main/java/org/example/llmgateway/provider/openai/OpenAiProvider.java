@@ -67,7 +67,7 @@ public class OpenAiProvider implements ChatProvider {
         }
     }
 
-    /** RestClient takes its timeout from the request factory, so each call gets its own over the shared connections. */
+    // RestClient takes its timeout from the request factory, so each call gets its own over the shared connections.
     private RestClient clientWithTimeout(Duration timeout) {
         var requestFactory = new JdkClientHttpRequestFactory(httpClient);
         requestFactory.setReadTimeout(timeout.compareTo(readTimeout) < 0 ? timeout : readTimeout);
@@ -132,7 +132,7 @@ public class OpenAiProvider implements ChatProvider {
         return new ProviderException(Kind.INVALID_REQUEST, "OpenAI rejected the request: " + reason, null, e);
     }
 
-    /** Error bodies can come from proxies in between, so anything unreadable counts as having no details. */
+    // Error bodies can come from proxies in between, so anything unreadable counts as having no details.
     private static OpenAiApi.Error readError(RestClientResponseException e) {
         try {
             OpenAiApi.ErrorResponse body = e.getResponseBodyAs(OpenAiApi.ErrorResponse.class);
